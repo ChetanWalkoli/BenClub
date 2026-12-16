@@ -1,13 +1,12 @@
 services:
   - type: web
     name: benclub-api
-    runtime: node
+    runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: starter
     region: oregon
     # Single persistent instance required for in-memory Yjs room coordination & MongoRoomPersistence
     numInstances: 1
-    buildCommand: npm ci && npm run build --workspace=@benclub/api
-    startCommand: npm run start --workspace=@benclub/api
     healthCheckPath: /api/ready
     envVars:
       - key: NODE_ENV
@@ -18,9 +17,9 @@ services:
         value: 1
       - key: COOKIE_SECURE
         value: "true"
-      # Change to "none" if frontend is on *.vercel.app and API is on *.onrender.com
+      # "none" is required for cross-origin *.vercel.app + *.onrender.com; switch to "lax" for subdomains of one custom domain
       - key: COOKIE_SAMESITE
-        value: lax
+        value: none
       - key: AI_ENABLED
         value: "true"
       - key: GEMINI_MODEL

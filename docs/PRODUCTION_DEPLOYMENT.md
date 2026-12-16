@@ -51,14 +51,14 @@ Benclub combines a React SPA (`apps/web`) with a stateful HTTP + WebSocket API s
 
 ---
 
-## 3. Deploying Backend (`render.yaml`)
+## 3. Deploying Backend (`render.yaml` + `Dockerfile`)
 
-1. Connect the repository in Render as a Blueprint (`render.yaml`) or Node Web Service.
+1. Connect the repository in Render as a Blueprint (`render.yaml`, configured for `runtime: docker` using root `Dockerfile`) or Docker Web Service.
 2. Confirm settings:
    - **Instance count:** `1` (`numInstances: 1` — mandatory for single-writer Yjs rooms).
-   - **Build command:** `npm ci && npm run build --workspace=@benclub/api`
-   - **Start command:** `npm run start --workspace=@benclub/api`
+   - **Runtime / Dockerfile:** `docker` (`./Dockerfile`, `PORT=4000`, `CMD ["node", "apps/api/dist/server.js"]`).
    - **Health Check Path:** `/api/ready`
+   - **Cookie Policy:** `COOKIE_SAMESITE=none` in `render.yaml` for cross-origin `*.vercel.app` + `*.onrender.com` deployments (change to `lax` if hosting both on subdomains of one custom domain).
 3. Configure secrets in Render Dashboard (never commit them to Git):
    - `MONGODB_URI`
    - `SESSION_SECRET` (minimum 64 hex chars via `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)
@@ -70,15 +70,28 @@ Benclub combines a React SPA (`apps/web`) with a stateful HTTP + WebSocket API s
 
 ---
 
-## 4. Deploying Frontend (`apps/web/vercel.json`)
+## 4. Deploying Frontend (`vercel.json` / `apps/web/vercel.json`)
 
-1. Create a Vercel project rooted at **`apps/web`** (or workspace root with build command `npm run build --workspace=@benclub/web` and output directory `apps/web/dist`).
+1. Create a Vercel project rooted at **`apps/web`** (uses `apps/web/vercel.json`) or at the **repository root** (uses root `vercel.json`, which builds `@benclub/web` and outputs `apps/web/dist`).
 2. Configure environment variable in Vercel:
    - `VITE_API_BASE_URL=https://<api-host>`
    - Ensure **zero** server secrets (`GEMINI_API_KEY`, `SESSION_SECRET`, `MONGODB_URI`) are added to Vercel.
-3. Verify deployed headers (`apps/web/vercel.json` + `apps/web/index.html`):
+3. Verify deployed headers (`vercel.json` + `apps/web/index.html`):
    - `Referrer-Policy: no-referrer`
    - `X-Content-Type-Options: nosniff`
    - `X-Frame-Options: DENY`
 4. Run a smoke test in production Chrome:
    - Sign up → Create workspace → Open canvas → Verify `Saved to server` → Invite a second browser via `/invite/<token>` → Run AI Summary → Save & restore a snapshot.
+
+---
+
+## 5. Docker & Docker Compose (`Dockerfile`, `apps/web/Dockerfile`, `docker-compose.yml`)
+
+To run or self-host the entire stack (MongoDB + API + Nginx SPA reverse proxy) via Docker:
+
+```powershell
+docker compose up --build -d
+```
+
+- `web` serves the built Vite SPA on port `8080` and proxies `/api/*` and `/collaboration/*` (WebSockets) to the single-instance `api` container via `apps/web/nginx.conf`.
+- For public HTTPS behind a domain, set `DOCKER_NODE_ENV=production`, `DOCKER_WEB_ORIGIN=https://your-domain`, `DOCKER_COOKIE_SECURE=true`, and a strong `SESSION_SECRET`.

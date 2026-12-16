@@ -6,9 +6,13 @@ import { z } from 'zod';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load root .env first, then allow apps/api/.env to override if present
-dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// Load root .env first, then allow apps/api/.env to override if present.
+// Skip automatic .env loading under Vitest/test mode so local production .env values
+// (e.g. COOKIE_SECURE=true) do not break HTTP-based Supertest integration suites.
+if (process.env.NODE_ENV !== 'test' && process.env.VITEST !== 'true') {
+  dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+}
 
 const envSchema = z
   .object({
