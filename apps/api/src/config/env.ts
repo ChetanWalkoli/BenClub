@@ -26,7 +26,12 @@ const envSchema = z
       .string()
       .min(16, 'SESSION_SECRET must be at least 16 characters')
       .default('benclub-local-dev-session-secret-change-in-prod'),
-    WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    WEB_ORIGIN: z
+      .string()
+      .trim()
+      .url()
+      .default('http://localhost:5173')
+      .transform((val) => new URL(val).origin),
     COOKIE_SECURE: z
       .enum(['true', 'false'])
       .optional()
