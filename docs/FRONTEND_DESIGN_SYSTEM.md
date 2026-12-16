@@ -75,6 +75,10 @@ Both themes are first-class and controlled via `data-theme="light" | "dark"` on 
   - `ConnectionStatus`: Compact hairline header pill with static 6px semantic dot (`Synced` teal, `Connecting`/`Syncing`/`Reconnecting` muted amber, `Offline`/`Sync error` muted red) and `IBM Plex Mono` label — no pulsing animations.
   - `CollaboratorAvatars`: Online collaborator initials with assigned archival palette hairline rings (`-4px` overlap so initials stay legible) plus `N online` mono readout.
   - `RemoteCursors` & `RemoteSelectionIndicator`: Benclub's signature detail — viewport-projected arrow pointers with compact mono collaborator labels and thin dashed selection frames using server-verified collaborator colors.
+- **Native AI Canvas Assistant (Day 5):**
+  - Docked `392px` right drafting rail (`AIAssistantPanel`) separated by a single hairline border on desktop and responsive full-height overlay below `768px`.
+  - Uses Lucide line icons (`Cpu`, `FileText`, `GitBranch`, `Network`, `LayoutGrid`, `ListChecks`) — zero sparkle icons, zero emojis, zero purple gradients or glows.
+  - Operation tabs (`Summary`, `Roadmap`, `Diagram`, `Draft`, `Tasks`), plain-language privacy notice, honest loading spinner (no artificial typing/streaming effect), mono metadata tags (`IBM Plex Mono`) for model, object count, priority, task order, and revision fingerprint, plus explicit `Approve & apply` / `Discard` and stale-context `Regenerate` controls.
 
 ## 6. Mandatory Unslop Workflow
 

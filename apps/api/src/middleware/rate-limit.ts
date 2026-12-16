@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
 
@@ -12,3 +13,27 @@ export const authRateLimiter = rateLimit({
     message: 'Too many authentication attempts. Please try again in a few minutes.',
   },
 });
+
+export interface CreateAIRateLimiterOptions {
+  windowMs?: number;
+  limit?: number;
+  skipInTest?: boolean;
+}
+
+export function createAIRateLimiter(options: CreateAIRateLimiterOptions = {}) {
+  return rateLimit({
+    windowMs: options.windowMs ?? 10 * 60 * 1000, // 10 minutes
+    limit: options.limit ?? 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => req.currentUser?.id ?? req.ip ?? 'anonymous',
+    skip: () => (options.skipInTest ?? true) && env.NODE_ENV === 'test',
+    message: {
+      success: false,
+      code: 'AI_RATE_LIMITED',
+      message: 'Too many AI requests. Wait a moment before generating again.',
+    },
+  });
+}
+
+export const aiRateLimiter = createAIRateLimiter();

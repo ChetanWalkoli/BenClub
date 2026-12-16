@@ -14,6 +14,11 @@ export interface MutationOptions {
   recordHistory?: boolean;
 }
 
+export interface CanvasBatchInsert {
+  nodes: CanvasNode[];
+  edges: CanvasEdge[];
+}
+
 /**
  * Storage-agnostic document contract separating React Flow UI from underlying canvas state.
  *
@@ -39,6 +44,12 @@ export interface CanvasStateAdapter {
   addEdge(edge: CanvasEdge, options?: MutationOptions): void;
   updateEdge(id: string, changes: CanvasEdgePatch, options?: MutationOptions): void;
   deleteEdges(ids: string[], options?: MutationOptions): void;
+
+  /**
+   * Atomically inserts a validated batch of nodes and edges in a single logical transaction
+   * (e.g. user-approved AI canvas or roadmap proposals) so one Undo reverses the entire insertion.
+   */
+  applyBatch(batch: CanvasBatchInsert, options?: MutationOptions): void;
 
   /**
    * Explicit history checkpoint helper used before continuous gestures (such as node drag/resize)

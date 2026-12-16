@@ -1,0 +1,612 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 392px;
+  height: 100%;
+  flex-shrink: 0;
+  background-color: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  overflow: hidden;
+  z-index: 25;
+
+  @include below($bp-md) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border-left: none;
+    z-index: 40;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  height: 48px;
+  padding: 0 $space-4;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.headerIcon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 20px;
+}
+
+.headerCount {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  padding: 2px $space-2;
+  border-radius: $radius-xs;
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+
+.closeButton {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-sm;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+}
+
+.controlsArea {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-4;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  flex-shrink: 0;
+}
+
+.operationList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.operationTab {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  height: 32px;
+  padding: 0 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.operationTabActive {
+  background-color: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 500;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-accent-subtle);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+}
+
+.promptForm {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.promptLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
+.promptLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.charCount {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.promptTextarea {
+  @include focus-ring;
+  @include transition-surface;
+
+  width: 100%;
+  min-height: 76px;
+  max-height: 160px;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: $font-sans;
+  font-size: 13px;
+  line-height: 20px;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.promptFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.privacyNote {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+// Welcome / suggested actions
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.welcomeIntro {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+.suggestedGroup {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.sectionHeading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  line-height: 16px;
+}
+
+.suggestedButton {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: flex;
+  align-items: flex-start;
+  gap: $space-3;
+  width: 100%;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-raised);
+    border-color: var(--color-border-strong);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.suggestedIcon {
+  color: var(--color-text-muted);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.suggestedText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.suggestedLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 18px;
+}
+
+.suggestedDesc {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 16px;
+}
+
+// Loading state
+.loadingBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-3;
+  padding: $space-4;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.loadingRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.spinner {
+  animation: aiSpin 900ms linear infinite;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+@keyframes aiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loadingDetail {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+// Error state
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-4;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-danger);
+  background-color: var(--color-danger-subtle);
+}
+
+.errorHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-danger);
+}
+
+.errorMessage {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-primary);
+}
+
+.errorActions {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+// Result cards & structured previews
+.resultHeader {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding-bottom: $space-3;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.resultTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 22px;
+}
+
+.resultOverview {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.metaPill {
+  @include tabular-nums;
+
+  padding: 2px $space-2;
+  border-radius: $radius-xs;
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.bulletList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding-left: $space-4;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-primary);
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.itemCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.itemCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
+.itemCardTitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 18px;
+}
+
+.itemCardDesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+
+.itemMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.monoTag {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: $radius-xs;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.priorityHigh {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-subtle);
+}
+
+.priorityMedium {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+  background-color: var(--color-warning-subtle);
+}
+
+.priorityLow {
+  color: var(--color-success);
+  border-color: var(--color-success);
+  background-color: var(--color-success-subtle);
+}
+
+// Phase cards in roadmap preview
+.phaseCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.phaseHeader {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.phaseTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 18px;
+}
+
+.phaseDesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+.taskList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.taskRow {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+// Stale warning & approval footer
+.staleBanner {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-warning);
+  background-color: var(--color-warning-subtle);
+}
+
+.staleTitle {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-warning);
+}
+
+.staleDesc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-primary);
+}
+
+.appliedBanner {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-success);
+  background-color: var(--color-success-subtle);
+  color: var(--color-success);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.approvalFooter {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  flex-shrink: 0;
+}
+
+.approvalSummary {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.approvalButtons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-2;
+}

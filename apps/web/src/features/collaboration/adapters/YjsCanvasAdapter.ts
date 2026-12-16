@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import type {
+  CanvasBatchInsert,
   CanvasStateAdapter,
   MutationOptions,
 } from '../../canvas/adapters/CanvasStateAdapter';
@@ -505,6 +506,46 @@ export class YjsCanvasAdapter implements CanvasStateAdapter {
       }
       this.touchMetadata();
     }, origin);
+  }
+
+  public applyBatch(batch: CanvasBatchInsert, options: MutationOptions = {}): void {
+    if (batch.nodes.length === 0 && batch.edges.length === 0) return;
+
+    const recordHistory = options.recordHistory !== false;
+    const origin = recordHistory ? this.localOrigin : null;
+
+    // Isolate the entire batch as a single undoable stack item in Y.UndoManager
+    if (recordHistory) {
+      this.undoManager.stopCapturing();
+    }
+
+    this.doc.transact(() => {
+      let mutated = false;
+
+      for (const node of batch.nodes) {
+        if (this.nodesMap.has(node.id)) continue;
+        this.nodesMap.set(node.id, writeNodeToYMap(node));
+        mutated = true;
+      }
+
+      const existingEdges = [...this.cachedSnapshot.edges];
+      for (const edge of batch.edges) {
+        if (this.edgesMap.has(edge.id)) continue;
+        if (!this.nodesMap.has(edge.source) || !this.nodesMap.has(edge.target)) continue;
+        if (!isConnectionValid(edge, existingEdges)) continue;
+        this.edgesMap.set(edge.id, writeEdgeToYMap(edge));
+        existingEdges.push(edge);
+        mutated = true;
+      }
+
+      if (mutated) {
+        this.touchMetadata();
+      }
+    }, origin);
+
+    if (recordHistory) {
+      this.undoManager.stopCapturing();
+    }
   }
 
   public undo(): boolean {

@@ -6,11 +6,18 @@ let cachedCsrfToken: string | null = null;
 
 export class ApiClientError extends Error {
   public readonly status: number;
+  public readonly code?: string;
   public readonly errors?: Record<string, string[]>;
 
-  constructor(status: number, message: string, errors?: Record<string, string[]>) {
+  constructor(
+    status: number,
+    message: string,
+    errors?: Record<string, string[]>,
+    code?: string
+  ) {
     super(message);
     this.status = status;
+    this.code = code;
     this.errors = errors;
   }
 }
@@ -98,7 +105,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiClientError(
       response.status,
       errorPayload.message || 'Request failed',
-      errorPayload.errors
+      errorPayload.errors,
+      errorPayload.code
     );
   }
 

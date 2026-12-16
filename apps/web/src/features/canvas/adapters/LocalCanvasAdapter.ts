@@ -10,7 +10,7 @@ import {
   serializeCanvasSnapshot,
 } from '../utils/canvasSerialization';
 import { isConnectionValid } from '../utils/createEdge';
-import type { CanvasStateAdapter, MutationOptions } from './CanvasStateAdapter';
+import type { CanvasBatchInsert, CanvasStateAdapter, MutationOptions } from './CanvasStateAdapter';
 
 interface HistoryEntry {
   nodes: CanvasNode[];
@@ -233,6 +233,40 @@ export class LocalCanvasAdapter implements CanvasStateAdapter {
 
     for (const id of existingIds) {
       this.edges.delete(id);
+    }
+
+    this.commit();
+  }
+
+  public applyBatch(batch: CanvasBatchInsert, options: MutationOptions = {}): void {
+    if (batch.nodes.length === 0 && batch.edges.length === 0) return;
+
+    if (options.recordHistory !== false) {
+      this.pushUndoEntry();
+    }
+
+    for (const node of batch.nodes) {
+      if (this.nodes.has(node.id)) continue;
+      this.nodes.set(node.id, {
+        ...node,
+        position: { ...node.position },
+        dimensions: { ...node.dimensions },
+        data: { ...node.data },
+        ...(node.style ? { style: { ...node.style } } : {}),
+      });
+    }
+
+    const existingEdges = Array.from(this.edges.values());
+    for (const edge of batch.edges) {
+      if (this.edges.has(edge.id)) continue;
+      if (!this.nodes.has(edge.source) || !this.nodes.has(edge.target)) continue;
+      if (!isConnectionValid(edge, existingEdges)) continue;
+      const cloned: CanvasEdge = {
+        ...edge,
+        ...(edge.style ? { style: { ...edge.style } } : {}),
+      };
+      this.edges.set(cloned.id, cloned);
+      existingEdges.push(cloned);
     }
 
     this.commit();

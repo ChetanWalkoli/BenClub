@@ -31,5 +31,11 @@ export interface RoomPersistenceHook {
 export interface CollaborationServerHandle {
   getActiveRoomCount(): number;
   getRoomClientCount(roomId: string): number;
+  /**
+   * Returns the active room's loaded Y.Doc if currently resident in memory,
+   * or null if the room is inactive / not yet loaded. Callers MUST treat the
+   * returned document as read-only.
+   */
+  getActiveRoomDoc(roomId: string): Y.Doc | null;
   close(): Promise<void>;
 }

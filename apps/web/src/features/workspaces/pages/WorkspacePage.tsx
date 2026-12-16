@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, Settings } from 'lucide-react';
+import { ChevronRight, Cpu, Settings } from 'lucide-react';
 import {
   BrandMark,
   Button,
@@ -11,6 +11,7 @@ import {
 import { ApiClientError } from '../../../lib/api-client';
 import { useAuthStore } from '../../../stores/auth.store';
 import type { WorkspaceDetail } from '../../../types/api';
+import { AIAssistantPanel } from '../../ai/components/AIAssistantPanel';
 import { Canvas } from '../../canvas/components/Canvas/Canvas';
 import { CollaboratorAvatars } from '../../collaboration/components/CollaboratorAvatars';
 import { ConnectionStatus } from '../../collaboration/components/ConnectionStatus';
@@ -33,6 +34,7 @@ function CollaborativeWorkspaceContent({
   onWorkspaceUpdated,
 }: CollaborativeWorkspaceContentProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
   const {
     adapter,
     status,
@@ -84,6 +86,18 @@ function CollaborativeWorkspaceContent({
             totalMemberCount={workspace.memberCount}
           />
 
+          <Button
+            variant={aiPanelOpen ? 'primary' : 'secondary'}
+            size="sm"
+            className={styles.assistantButton}
+            aria-label="Canvas Assistant"
+            aria-pressed={aiPanelOpen}
+            icon={<Cpu size={15} strokeWidth={1.5} />}
+            onClick={() => setAiPanelOpen((prev) => !prev)}
+          >
+            Assistant
+          </Button>
+
           {isOwner && (
             <Button
               variant="secondary"
@@ -102,22 +116,33 @@ function CollaborativeWorkspaceContent({
       </header>
 
       <main className={styles.workspaceBody}>
-        {adapter ? (
-          <Canvas
-            roomId={workspace.collaborationRoomId}
+        <div className={styles.canvasStage}>
+          {adapter ? (
+            <Canvas
+              roomId={workspace.collaborationRoomId}
+              currentUserId={currentUserId}
+              adapter={adapter}
+              shortcutsDisabled={settingsOpen}
+            />
+          ) : (
+            <LoadingState label="Initializing canvas" />
+          )}
+
+          {pendingDraft && (
+            <DraftMigrationBanner
+              draft={pendingDraft}
+              onImport={importPendingDraft}
+              onDismiss={dismissPendingDraft}
+            />
+          )}
+        </div>
+
+        {aiPanelOpen && (
+          <AIAssistantPanel
+            workspaceId={workspace.id}
             currentUserId={currentUserId}
             adapter={adapter}
-            shortcutsDisabled={settingsOpen}
-          />
-        ) : (
-          <LoadingState label="Initializing canvas" />
-        )}
-
-        {pendingDraft && (
-          <DraftMigrationBanner
-            draft={pendingDraft}
-            onImport={importPendingDraft}
-            onDismiss={dismissPendingDraft}
+            onClose={() => setAiPanelOpen(false)}
           />
         )}
       </main>

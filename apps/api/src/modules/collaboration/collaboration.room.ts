@@ -101,6 +101,10 @@ export class CollaborationRoom {
     return this.connections.size;
   }
 
+  public get isLoaded(): boolean {
+    return this.loaded && !this.destroyed;
+  }
+
   public addConnection(ws: WebSocket, collaborator: AuthenticatedCollaborator): void {
     if (this.destroyed || !this.loaded) {
       ws.close(1011, 'Room unavailable');

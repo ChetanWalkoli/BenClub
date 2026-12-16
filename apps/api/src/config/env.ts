@@ -24,6 +24,18 @@ const envSchema = z
       .enum(['true', 'false'])
       .optional()
       .transform((val) => (val === undefined ? undefined : val === 'true')),
+    GEMINI_API_KEY: z.string().trim().optional().default(''),
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
+    AI_ENABLED: z
+      .enum(['true', 'false'])
+      .optional()
+      .default('true')
+      .transform((val) => val === 'true'),
+    AI_MAX_CANVAS_NODES: z.coerce.number().int().min(1).max(2000).default(300),
+    AI_MAX_CANVAS_EDGES: z.coerce.number().int().min(1).max(5000).default(500),
+    AI_MAX_PROMPT_LENGTH: z.coerce.number().int().min(50).max(20000).default(4000),
+    AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(180000).default(60000),
+    AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(256).max(16384).default(4096),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {

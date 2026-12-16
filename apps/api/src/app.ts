@@ -7,6 +7,10 @@ import helmet from 'helmet';
 import { getDatabaseHealth } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import type { CreateAIRateLimiterOptions } from './middleware/rate-limit.js';
+import { createAIRouter } from './modules/ai/ai.routes.js';
+import type { CanvasContextService } from './modules/ai/canvas-context.service.js';
+import type { StructuredAIProvider } from './modules/ai/gemini.client.js';
 import { SESSION_COOKIE_NAME } from './modules/auth/auth.controller.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { workspaceRouter } from './modules/workspaces/workspace.routes.js';
@@ -15,6 +19,10 @@ import { sendSuccess } from './utils/api-response.js';
 export interface CreateAppOptions {
   mongoUri?: string;
   useMemorySessionStore?: boolean;
+  canvasContextService?: CanvasContextService;
+  aiProvider?: StructuredAIProvider;
+  aiRateLimitOptions?: CreateAIRateLimiterOptions;
+  aiMaxPromptLength?: number;
 }
 
 export interface ServerAppContext {
@@ -89,6 +97,15 @@ export function createServerApp(options: CreateAppOptions = {}): ServerAppContex
 
   app.use('/api/auth', authRouter);
   app.use('/api/workspaces', workspaceRouter);
+  app.use(
+    '/api/ai',
+    createAIRouter({
+      contextService: options.canvasContextService,
+      provider: options.aiProvider,
+      rateLimitOptions: options.aiRateLimitOptions,
+      maxPromptLength: options.aiMaxPromptLength,
+    })
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

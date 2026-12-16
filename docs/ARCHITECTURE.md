@@ -14,6 +14,7 @@ BenClub/
         middleware/         # Auth, RBAC authorization, CSRF, Zod validation, rate-limit, error handler
         models/             # User, Workspace, WorkspaceMember, CanvasDocument, CanvasDocumentUpdate
         modules/
+          ai/               # Gemini client, CanvasContextService, 5 structured operations, Zod/semantic validation
           auth/             # Controller, service, routes, validation
           collaboration/    # Authenticated Yjs WebSocket server, rooms, awareness sanitizer, MongoDB persistence
           workspaces/       # Controller, service, routes, validation
@@ -27,8 +28,9 @@ BenClub/
         app/                # App shell and React Router v7 routes
         components/ui/      # Reusable accessible UI primitives
         features/
+          ai/               # Native Canvas Assistant panel, previews, stale-context & approval controls
           auth/             # Login, Register pages, validation, service
-          canvas/           # Interactive @xyflow/react canvas engine, custom nodes, state adapter
+          canvas/           # Interactive @xyflow/react canvas engine, custom nodes, state adapter, revision hash
           collaboration/    # YjsCanvasAdapter, YjsCollaborationProvider, awareness, presence UI
           dashboard/        # Authenticated Dashboard page
           workspaces/       # Workspace page, list item, create/edit dialogs, service
@@ -61,3 +63,4 @@ BenClub/
   - `canvasdocumentupdates`: unique compound index `{ roomId: 1, updateId: 1 }` (SHA-256 idempotency) and `{ roomId: 1, _id: 1 }` for ordered recovery and compaction
 - **Consistency:** Workspace + owner membership creation attempts a MongoDB transaction when running on a replica set and safely falls back to sequential creation with compensating workspace rollback on standalone local MongoDB instances.
 - **Sessions:** `express-session` backed by `connect-mongo` (`sessions` collection in MongoDB) using an HTTP-only `benclub.sid` cookie.
+- **AI Orchestration (Day 5):** `apps/api/src/modules/ai/` integrates `@google/genai` (`ai.interactions.create()` with `store: false` and structured JSON schema output). `CanvasContextService` reads active collaboration rooms read-only via `CollaborationServerHandle.getActiveRoomDoc()` or reconstructs inactive rooms through `MongoRoomPersistence` into a temporary `Y.Doc`. Generated canvas/roadmap/task proposals are validated via Zod + semantic checks and returned for explicit user preview and atomic `YjsCanvasAdapter.applyBatch()` insertion on the client.

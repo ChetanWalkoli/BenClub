@@ -5,22 +5,31 @@ import { createServerApp } from './app.js';
 import { CanvasDocument } from './models/canvas-document.model.js';
 import { CanvasDocumentUpdate } from './models/canvas-document-update.model.js';
 import { attachCollaborationServer } from './modules/collaboration/collaboration.server.js';
+import type { CollaborationServerHandle } from './modules/collaboration/collaboration.types.js';
 import { MongoRoomPersistence } from './modules/collaboration/persistence/mongo-room-persistence.js';
+import { CanvasContextService } from './modules/ai/canvas-context.service.js';
 import { logger } from './utils/logger.js';
 
 async function startServer(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
   await Promise.all([CanvasDocument.syncIndexes(), CanvasDocumentUpdate.syncIndexes()]);
 
-  const { app, sessionMiddleware } = createServerApp();
-  const httpServer = http.createServer(app);
   const persistence = new MongoRoomPersistence();
+  let collaborationRef: CollaborationServerHandle | null = null;
+  const canvasContextService = new CanvasContextService({
+    getActiveRoomDoc: (roomId) => collaborationRef?.getActiveRoomDoc(roomId) ?? null,
+    persistence,
+  });
+
+  const { app, sessionMiddleware } = createServerApp({ canvasContextService });
+  const httpServer = http.createServer(app);
 
   const collaboration = attachCollaborationServer(httpServer, {
     sessionMiddleware,
     allowedOrigin: env.WEB_ORIGIN,
     persistence,
   });
+  collaborationRef = collaboration;
 
   httpServer.listen(env.PORT, () => {
     logger.info('Benclub API & collaboration server listening', {
