@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------------------
 # Stage 1: Build @benclub/web static bundle
 # ------------------------------------------------------------------------------
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ RUN npm run build --workspace=@benclub/web
 # ------------------------------------------------------------------------------
 # Stage 2: Serve static SPA and reverse-proxy /api + /collaboration via Nginx
 # ------------------------------------------------------------------------------
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.29-alpine AS runner
 
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html

@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------------------
 # Stage 1: Install workspace deps for @benclub/api and compile TypeScript
 # ------------------------------------------------------------------------------
-FROM node:22-alpine AS builder
+FROM node:22-alpine3.22 AS builder
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ RUN npm run build --workspace=@benclub/api
 # ------------------------------------------------------------------------------
 # Stage 2: Minimal production runtime (single-instance Express + Yjs WS server)
 # ------------------------------------------------------------------------------
-FROM node:22-alpine AS runner
+FROM node:22-alpine3.22 AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
