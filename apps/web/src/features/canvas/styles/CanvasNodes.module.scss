@@ -1,0 +1,290 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+// Shared node wrapper & handle reveal
+.nodeRoot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  :global(.react-flow__handle) {
+    opacity: 0;
+  }
+
+  &:hover :global(.react-flow__handle),
+  &.nodeSelected :global(.react-flow__handle) {
+    opacity: 1;
+  }
+}
+
+// Diagram nodes keep handles subtly visible so connection affordances are immediate
+.diagramHandlesAlways :global(.react-flow__handle) {
+  opacity: 0.72;
+}
+
+// 1. Sticky note node (restrained archival paper tones)
+.sticky {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 140px;
+  min-height: 104px;
+  padding: $space-4;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-sticky-butter-border);
+  background-color: var(--color-sticky-butter);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color $duration-fast $ease-out,
+    box-shadow $duration-fast $ease-out;
+}
+
+.stickyButter {
+  background-color: var(--color-sticky-butter);
+  border-color: var(--color-sticky-butter-border);
+}
+
+.stickySage {
+  background-color: var(--color-sticky-sage);
+  border-color: var(--color-sticky-sage-border);
+}
+
+.stickyClay {
+  background-color: var(--color-sticky-clay);
+  border-color: var(--color-sticky-clay-border);
+}
+
+.stickyStone {
+  background-color: var(--color-sticky-stone);
+  border-color: var(--color-sticky-stone-border);
+}
+
+.nodeSelected .sticky,
+.nodeSelected .diagram,
+.nodeSelected .shapeBox {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+
+.stickyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-2;
+}
+
+.stickyMeta {
+  font-family: $font-mono;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+.stickyContent {
+  flex: 1;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  cursor: inherit;
+}
+
+.stickyTextarea {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: $font-sans;
+  font-size: 13px;
+  line-height: 19px;
+  resize: none;
+  outline: none;
+}
+
+// 2. Text block node
+.textNode {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 120px;
+  min-height: 44px;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid transparent;
+  background-color: transparent;
+  transition:
+    border-color $duration-fast $ease-out,
+    background-color $duration-fast $ease-out;
+
+  &:hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-surface);
+  }
+}
+
+.nodeSelected .textNode {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+
+.textDisplay {
+  width: 100%;
+  height: 100%;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.textPlaceholder {
+  color: var(--color-text-muted);
+}
+
+.textInput {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: $font-sans;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text-primary);
+  resize: none;
+  outline: none;
+}
+
+// 3. Diagram node (structured architecture card)
+.diagram {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 180px;
+  min-height: 92px;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color $duration-fast $ease-out,
+    box-shadow $duration-fast $ease-out;
+}
+
+.diagramTag {
+  font-family: $font-mono;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--color-accent);
+  margin-bottom: $space-1;
+  user-select: none;
+}
+
+.diagramTitle {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  word-break: break-word;
+}
+
+.diagramDesc {
+  margin-top: $space-1;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.diagramTitleInput {
+  width: 100%;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 1px solid var(--color-accent);
+  border-radius: $radius-xs;
+  background-color: var(--color-background);
+  font-family: $font-sans;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+.diagramDescInput {
+  width: 100%;
+  flex: 1;
+  margin-top: $space-1;
+  padding: 3px 4px;
+  margin-left: -4px;
+  margin-right: -4px;
+  border: 1px solid var(--color-accent);
+  border-radius: $radius-xs;
+  background-color: var(--color-background);
+  font-family: $font-sans;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--color-text-primary);
+  resize: none;
+  outline: none;
+}
+
+// 4. Basic shapes (rectangle & circle)
+.shapeBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 72px;
+  min-height: 72px;
+  padding: $space-3;
+  background-color: var(--color-surface);
+  border: 1.5px solid var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color $duration-fast $ease-out,
+    box-shadow $duration-fast $ease-out;
+}
+
+.shapeRectangle {
+  border-radius: $radius-md;
+}
+
+.shapeCircle {
+  border-radius: 9999px;
+}
+
+.shapeLabel {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-align: center;
+  word-break: break-word;
+}
+
+.shapeLabelInput {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-family: $font-sans;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  outline: none;
+}

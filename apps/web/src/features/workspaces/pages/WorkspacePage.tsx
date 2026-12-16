@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  ChevronRight,
-  GitBranch,
-  Hand,
-  MousePointer2,
-  Settings,
-  Square,
-  StickyNote,
-  Type,
-  Users,
-} from 'lucide-react';
+import { ChevronRight, Settings } from 'lucide-react';
 import {
   AvatarGroup,
   BrandMark,
@@ -20,24 +10,17 @@ import {
   ThemeToggle,
 } from '../../../components/ui';
 import { ApiClientError } from '../../../lib/api-client';
-import { formatShortDate } from '../../../lib/format';
+import { useAuthStore } from '../../../stores/auth.store';
 import type { WorkspaceDetail } from '../../../types/api';
+import { Canvas } from '../../canvas/components/Canvas/Canvas';
 import { EditWorkspaceDialog } from '../components/EditWorkspaceDialog';
 import * as workspaceService from '../services/workspace.service';
 import styles from './WorkspacePage.module.scss';
 
-const DAY2_TOOLS = [
-  { id: 'select', label: 'Select', icon: MousePointer2 },
-  { id: 'hand', label: 'Pan', icon: Hand },
-  { id: 'sticky', label: 'Sticky note', icon: StickyNote },
-  { id: 'text', label: 'Text block', icon: Type },
-  { id: 'shape', label: 'Shape', icon: Square },
-  { id: 'connector', label: 'Connector', icon: GitBranch },
-] as const;
-
 export function WorkspacePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const currentUser = useAuthStore((s) => s.user);
 
   const [workspace, setWorkspace] = useState<WorkspaceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,13 +106,13 @@ export function WorkspacePage() {
         <div className={styles.rightBar}>
           <div
             className={styles.connectionStatus}
-            title="Live Yjs WebSocket and IndexedDB sync are scheduled for Days 3–4"
+            title={`Room ${workspace.collaborationRoomId} — Yjs multiplayer sync scheduled for Day 3`}
           >
             <span className={styles.statusDot} aria-hidden="true" />
-            <span>Local session</span>
+            <span>Local canvas</span>
           </div>
 
-          <div className={styles.collaborators} title="Current workspace members">
+          <div className={styles.collaborators} title="Authorized workspace members">
             <AvatarGroup
               members={workspace.members.map((m) => ({ id: m.id, name: m.name }))}
               size="sm"
@@ -154,79 +137,13 @@ export function WorkspacePage() {
         </div>
       </header>
 
-      <div className={styles.workspaceBody}>
-        <aside className={styles.toolbarRail} aria-label="Canvas tools preview">
-          <span className={styles.railCaption}>Day 2</span>
-          <div className={styles.railTools}>
-            {DAY2_TOOLS.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <button
-                  key={tool.id}
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  className={styles.railButton}
-                  title={`${tool.label} — available in Day 2 canvas engine`}
-                >
-                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span className="sr-only">{tool.label} (Day 2)</span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-
-        <main className={styles.canvasRegion}>
-          <div className={styles.canvasCard}>
-            <div className={styles.canvasCardHeader}>
-              <span className={styles.roomBadge}>{workspace.collaborationRoomId}</span>
-              <span className={styles.createdMeta}>Created {formatShortDate(workspace.createdAt)}</span>
-            </div>
-
-            <h2 className={styles.cardTitle}>{workspace.name}</h2>
-            <p className={styles.cardDescription}>
-              {workspace.description ||
-                'This workspace is authenticated and ready for Day 2 interactive canvas editing.'}
-            </p>
-
-            <div className={styles.infoGrid}>
-              <div className={styles.infoBlock}>
-                <span className={styles.infoLabel}>Canvas engine</span>
-                <span className={styles.infoValue}>Scheduled · Day 2 (React Flow)</span>
-              </div>
-              <div className={styles.infoBlock}>
-                <span className={styles.infoLabel}>Collaboration sync</span>
-                <span className={styles.infoValue}>Scheduled · Day 3 (Yjs CRDT)</span>
-              </div>
-              <div className={styles.infoBlock}>
-                <span className={styles.infoLabel}>Offline cache</span>
-                <span className={styles.infoValue}>Scheduled · Day 4 (IndexedDB)</span>
-              </div>
-            </div>
-
-            <div className={styles.rosterSection}>
-              <div className={styles.rosterHeader}>
-                <Users size={15} strokeWidth={1.5} aria-hidden="true" />
-                <span>Authorized members</span>
-              </div>
-              <ul className={styles.rosterList}>
-                {workspace.members.map((member) => (
-                  <li key={member.id} className={styles.rosterRow}>
-                    <div className={styles.rosterIdentity}>
-                      <span className={styles.rosterName}>{member.name}</span>
-                      <span className={styles.rosterEmail}>{member.email}</span>
-                    </div>
-                    <span className={styles.rosterRole}>
-                      {member.role === 'owner' ? 'Owner' : 'Editor'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </main>
-      </div>
+      <main className={styles.workspaceBody}>
+        <Canvas
+          roomId={workspace.collaborationRoomId}
+          currentUserId={currentUser?.id}
+          shortcutsDisabled={settingsOpen}
+        />
+      </main>
 
       {isOwner && (
         <EditWorkspaceDialog

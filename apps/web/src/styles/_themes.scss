@@ -45,9 +45,13 @@
   --color-canvas-bg: #f6f5f0;
   --color-canvas-dot: rgba(24, 24, 23, 0.14);
   --color-sticky-butter: #fbf3d5;
-  --color-sticky-butter-border: rgba(140, 114, 42, 0.22);
+  --color-sticky-butter-border: rgba(140, 114, 42, 0.24);
   --color-sticky-sage: #e4f0e8;
-  --color-sticky-sage-border: rgba(34, 99, 64, 0.2);
+  --color-sticky-sage-border: rgba(34, 99, 64, 0.22);
+  --color-sticky-clay: #f5e6e0;
+  --color-sticky-clay-border: rgba(148, 72, 54, 0.22);
+  --color-sticky-stone: #eceae4;
+  --color-sticky-stone-border: rgba(24, 24, 23, 0.16);
 
   // Shadows (small, neutral on light)
   --shadow-sm: 0 1px 2px rgba(24, 24, 23, 0.05);
@@ -98,9 +102,13 @@
   --color-canvas-bg: #121213;
   --color-canvas-dot: rgba(237, 237, 235, 0.12);
   --color-sticky-butter: #2a261a;
-  --color-sticky-butter-border: rgba(229, 185, 76, 0.24);
+  --color-sticky-butter-border: rgba(229, 185, 76, 0.26);
   --color-sticky-sage: #1a2721;
-  --color-sticky-sage-border: rgba(76, 195, 138, 0.22);
+  --color-sticky-sage-border: rgba(76, 195, 138, 0.24);
+  --color-sticky-clay: #2c201d;
+  --color-sticky-clay-border: rgba(214, 122, 98, 0.26);
+  --color-sticky-stone: #212124;
+  --color-sticky-stone-border: rgba(237, 237, 235, 0.16);
 
   // Depth on dark comes from surface steps + hairlines, not shadows
   --shadow-sm: none;

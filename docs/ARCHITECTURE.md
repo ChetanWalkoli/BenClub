@@ -27,8 +27,9 @@ BenClub/
         components/ui/      # Reusable accessible UI primitives
         features/
           auth/             # Login, Register pages, validation, service
+          canvas/           # Interactive @xyflow/react canvas engine, custom nodes, state adapter
           dashboard/        # Authenticated Dashboard page
-          workspaces/       # Workspace shell, list item, create/edit dialogs, service
+          workspaces/       # Workspace page, list item, create/edit dialogs, service
         layouts/            # AuthLayout and DashboardLayout
         lib/                # Fetch API client with automatic CSRF handling & formatters
         stores/             # Zustand auth and theme stores
@@ -40,9 +41,9 @@ BenClub/
 
 ## 2. Frontend Architecture (`apps/web`)
 
-- **Framework:** React 19, TypeScript, Vite 6, React Router 7.
+- **Framework:** React 19, TypeScript, Vite 6, React Router 7, `@xyflow/react` 13.
 - **Styling:** SCSS Modules (`sass-embedded`) with semantic CSS custom properties for light and dark themes. No Tailwind CSS or overlapping CSS frameworks.
-- **State:** Zustand stores for session identity (`useAuthStore`) and theme preference (`useThemeStore`); feature-local state for workspace data and dialogs.
+- **State:** Zustand stores for session identity (`useAuthStore`), theme preference (`useThemeStore`), and transient canvas UI state (`useCanvasUiStore`). Shared canvas document state (nodes and edges) is isolated behind the `CanvasStateAdapter` interface (`LocalCanvasAdapter` in Day 2; replaceable by `YjsCanvasAdapter` in Day 3).
 - **Validation:** Zod schemas mirror backend validation rules for immediate client-side feedback.
 - **Dev Proxy:** Vite proxies `/api/*` to `http://localhost:4000`, keeping authentication and CSRF cookies strictly same-origin during local development.
 

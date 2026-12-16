@@ -1,0 +1,165 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.canvasHost {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-canvas-bg);
+
+  // Scoped React Flow theme overrides aligned to Benclub semantic tokens
+  :global(.react-flow) {
+    background-color: var(--color-canvas-bg);
+    font-family: $font-sans;
+  }
+
+  :global(.react-flow__pane) {
+    cursor: default;
+  }
+
+  :global(.react-flow__pane.draggable) {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  :global(.react-flow__selection) {
+    background: var(--color-accent-subtle);
+    border: 1px solid var(--color-accent);
+  }
+
+  :global(.react-flow__nodesselection-rect) {
+    background: var(--color-accent-subtle);
+    border: 1px dashed var(--color-accent);
+  }
+
+  :global(.react-flow__edge-path) {
+    transition: stroke $duration-fast $ease-out;
+  }
+
+  :global(.react-flow__edge-textbg) {
+    fill: var(--color-surface);
+    stroke: var(--color-border-strong);
+    stroke-width: 1px;
+  }
+
+  :global(.react-flow__edge-text) {
+    fill: var(--color-text-primary);
+    font-family: $font-sans;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  :global(.react-flow__connection-path) {
+    stroke: var(--color-accent);
+    stroke-width: 1.5px;
+    stroke-dasharray: 4 3;
+  }
+
+  :global(.react-flow__handle) {
+    width: 9px;
+    height: 9px;
+    background-color: var(--color-surface);
+    border: 1.5px solid var(--color-text-muted);
+    transition:
+      background-color $duration-fast $ease-out,
+      border-color $duration-fast $ease-out,
+      opacity $duration-fast $ease-out,
+      transform $duration-fast $ease-out;
+
+    &:hover {
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
+      transform: scale(1.2);
+    }
+  }
+
+  :global(.react-flow__resize-control.line) {
+    border-color: var(--color-accent);
+  }
+
+  :global(.react-flow__resize-control.handle) {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background-color: var(--color-surface);
+    border: 1.5px solid var(--color-accent);
+  }
+}
+
+.emptyOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-6;
+  pointer-events: none;
+}
+
+.emptyCard {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 396px;
+  padding: $space-6;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-xl;
+  box-shadow: var(--shadow-sm);
+}
+
+.emptyTitle {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.emptyCopy {
+  margin-top: $space-2;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-secondary);
+}
+
+.emptyActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin-top: $space-5;
+}
+
+.emptyHints {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin-top: $space-4;
+  padding-top: $space-3;
+  border-top: 1px solid var(--color-border);
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-right: 4px;
+  border-radius: $radius-xs;
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  font-family: $font-mono;
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}

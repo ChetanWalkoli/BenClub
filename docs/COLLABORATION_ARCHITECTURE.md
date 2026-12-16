@@ -61,3 +61,16 @@ Using keyed `Y.Map` collections for `nodes` and `edges` ensures concurrent node 
    - Rejects unauthorized upgrades with `401` or `403` before passing the socket to `y-websocket`.
 5. Server loads persisted Yjs state from MongoDB `CanvasDocument` into the active in-memory `Y.Doc` on first client join, exchanges missing state vectors, and persists incremental updates (with debounced compaction/snapshotting) back to MongoDB so server restarts never lose state.
 6. Yjs Awareness broadcasts `{ user: { id, name }, cursor: { x, y } | null, selectedNodeIds: string[] }` ephemerally to connected peers.
+
+## 5. Day 2 → Day 3 Integration Contract (`CanvasStateAdapter`)
+
+Day 2 decouples React Flow from document storage through `apps/web/src/features/canvas/adapters/CanvasStateAdapter.ts`.
+
+- **Shared document state (`CanvasNode`, `CanvasEdge`, `CanvasSnapshot`):** Strictly JSON-serializable objects stored in keyed `Map` collections inside `LocalCanvasAdapter` (mirroring `Y.Map<nodeId, Y.Map>` and `Y.Map<edgeId, Y.Map>`).
+- **Transient UI state (`useCanvasUiStore`):** Selection, active tool (`select` | `pan`), active inline editor ID, and viewport zoom live strictly outside the document adapter so local UI interactions never pollute shared CRDT state.
+- **Temporary Day 2 draft storage:** `LocalCanvasAdapter` optionally caches a serialized draft in `localStorage` under `benclub:day2-draft:<collaborationRoomId>`. No REST canvas save endpoint was added, preventing any future conflict with Yjs.
+- **Exact Day 3 swap point:**
+  1. Implement `YjsCanvasAdapter implements CanvasStateAdapter` wrapping a `Y.Doc` (`doc.getMap('nodes')`, `doc.getMap('edges')`) + `WebsocketProvider('/collaboration/' + workspaceId)` + `Y.UndoManager`.
+  2. Pass the `YjsCanvasAdapter` instance via `<Canvas roomId={workspace.collaborationRoomId} adapter={yjsAdapter} />` in `WorkspacePage.tsx` (or swap the default adapter factory inside `useCanvas.ts`).
+  3. React Flow custom nodes, toolbar, shortcuts, serialization, and selection UI require zero rewrites.
+  4. On Day 4, attach `IndexeddbPersistence('benclub:doc:' + collaborationRoomId, doc)` inside the same adapter and remove the temporary Day 2 `localStorage` draft helper.

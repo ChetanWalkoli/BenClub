@@ -1,0 +1,332 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+// Left docked creation & tool rail
+.toolbarRail {
+  position: absolute;
+  left: $space-4;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-1;
+  padding: $space-2;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-sm);
+
+  @include below($bp-md) {
+    left: 50%;
+    top: auto;
+    bottom: $space-4;
+    transform: translateX(-50%);
+    flex-direction: row;
+    max-width: calc(100vw - #{$space-6});
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px $space-2;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+.toolGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  @include below($bp-md) {
+    flex-direction: row;
+    flex-shrink: 0;
+  }
+}
+
+.divider {
+  width: 20px;
+  height: 1px;
+  margin: $space-1 0;
+  background-color: var(--color-border);
+
+  @include below($bp-md) {
+    width: 1px;
+    height: 20px;
+    margin: 0 $space-1;
+    flex-shrink: 0;
+  }
+}
+
+.toolButton {
+  @include focus-ring;
+  @include transition-interactive;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: $radius-md;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  &:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+  }
+
+  @include below($bp-sm) {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.toolButtonActive {
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-accent-subtle);
+    color: var(--color-accent);
+  }
+}
+
+// Bottom-right viewport & zoom controls
+.controlsBar {
+  position: absolute;
+  right: $space-4;
+  bottom: $space-4;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: $space-1;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-sm);
+
+  @include below($bp-md) {
+    bottom: 68px;
+    right: $space-3;
+  }
+}
+
+.controlButton {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: $radius-md;
+  color: var(--color-text-secondary);
+
+  &:hover {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+
+  @include below($bp-sm) {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+  }
+}
+
+.zoomReadout {
+  @include tabular-nums;
+
+  min-width: 48px;
+  text-align: center;
+  font-family: $font-mono;
+  font-size: 12px;
+  color: var(--color-text-primary);
+  user-select: none;
+}
+
+.controlsDivider {
+  width: 1px;
+  height: 18px;
+  margin: 0 $space-1;
+  background-color: var(--color-border);
+}
+
+.itemCountDivider {
+  @include below($bp-sm) {
+    display: none;
+  }
+}
+
+.itemCount {
+  @include tabular-nums;
+
+  padding: 0 $space-2;
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+
+  @include below($bp-sm) {
+    display: none;
+  }
+}
+
+// Contextual top-center selection toolbar
+.selectionBar {
+  position: absolute;
+  top: $space-4;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  max-width: calc(100vw - #{$space-6});
+  padding: 6px $space-3;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include below($bp-sm) {
+    gap: 6px;
+    padding: 6px $space-2;
+  }
+}
+
+.selectionCount {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  @include focus-ring;
+  @include transition-interactive;
+
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+
+  &:hover {
+    transform: scale(1.08);
+  }
+}
+
+.swatchActive {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--color-accent);
+}
+
+.swatchButter {
+  background-color: var(--color-sticky-butter);
+  border-color: var(--color-sticky-butter-border);
+}
+
+.swatchSage {
+  background-color: var(--color-sticky-sage);
+  border-color: var(--color-sticky-sage-border);
+}
+
+.swatchClay {
+  background-color: var(--color-sticky-clay);
+  border-color: var(--color-sticky-clay-border);
+}
+
+.swatchStone {
+  background-color: var(--color-sticky-stone);
+  border-color: var(--color-sticky-stone-border);
+}
+
+.edgeLabelInput {
+  @include transition-surface;
+
+  width: 156px;
+  height: 28px;
+  padding: 0 $space-2;
+  border-radius: $radius-sm;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-size: 12px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+}
+
+.selectionAction {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 $space-2;
+  border-radius: $radius-sm;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+
+  @include below($bp-sm) {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+  }
+}
+
+.selectionActionDanger {
+  color: var(--color-danger);
+
+  &:hover {
+    background-color: var(--color-danger-subtle);
+    color: var(--color-danger);
+  }
+}

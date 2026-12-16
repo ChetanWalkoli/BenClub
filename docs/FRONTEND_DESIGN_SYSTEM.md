@@ -65,6 +65,13 @@ Both themes are first-class and controlled via `data-theme="light" | "dark"` on 
 - **Icons:** `lucide-react` exclusively at `15–18px` with `strokeWidth={1.5}` inheriting text role colors.
 - **Motion:** Single easing curve `cubic-bezier(0.22, 1, 0.36, 1)`, durations `150ms`–`320ms`, named property transitions only (`background-color`, `border-color`, `color`, `opacity`, `transform`). Respects `prefers-reduced-motion: reduce`.
 
-## 5. Mandatory Unslop Workflow
+## 5. Canvas Visual Language (Day 2)
+
+- **Canvas backdrop:** Subtle 20px dot grid (`--color-canvas-bg` + `--color-canvas-dot`) via `@xyflow/react` `<Background />` so the workspace canvas remains the primary visual focus.
+- **Archival sticky note palette:** Four restrained tones calibrated across light and dark themes (`butter`, `sage`, `clay`, `stone`) defined in `apps/web/src/styles/_themes.scss`.
+- **Node styling:** Quiet neutral surface cards with 1px hairlines (`--color-border-strong`), shifting to `--color-accent` with a subtle 3px `--color-accent-subtle` ring when selected. Connection handles appear on hover/selection (and remain subtly visible on diagram nodes).
+- **Canvas chrome:** Docked left creation/tool rail (`CanvasToolbar`), top-center contextual selection bar (`SelectionToolbar`), and bottom-right viewport readout (`CanvasControls`), adapting to horizontal bottom bar and icon-only selection actions below `640px`.
+
+## 6. Mandatory Unslop Workflow
 
 Every future frontend modification in Benclub MUST follow `AGENTS.md`: invoke the installed Unslop skill (`.agents/skills/unslop/SKILL.md`), preserve these tokens and direction, apply the 9 design passes, and inspect the rendered output in light mode, dark mode, and mobile viewports.

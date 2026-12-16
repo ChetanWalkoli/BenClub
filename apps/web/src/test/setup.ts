@@ -31,3 +31,20 @@ if (typeof window !== 'undefined' && typeof window.localStorage?.clear !== 'func
     configurable: true,
   });
 }
+
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  class ResizeObserverShim {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  globalThis.ResizeObserver = ResizeObserverShim;
+}
+
+if (typeof globalThis.DOMMatrixReadOnly === 'undefined') {
+  class DOMMatrixReadOnlyShim {
+    m22 = 1;
+    constructor() {}
+  }
+  globalThis.DOMMatrixReadOnly = DOMMatrixReadOnlyShim as unknown as typeof DOMMatrixReadOnly;
+}
