@@ -162,6 +162,19 @@ export class CollaborationRoom {
     }
   }
 
+  public disconnectUser(userId: string): void {
+    for (const [ws, entry] of Array.from(this.connections.entries())) {
+      if (entry.collaborator.id === userId) {
+        try {
+          ws.close(4003, 'Workspace access revoked');
+        } catch {
+          // ignore
+        }
+        this.removeConnection(ws);
+      }
+    }
+  }
+
   public removeConnection(ws: WebSocket): void {
     const entry = this.connections.get(ws);
     if (!entry) return;

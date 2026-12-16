@@ -1,0 +1,325 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.dialogStack {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.sectionCount {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.memberList,
+.inviteList {
+  display: flex;
+  flex-direction: column;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  overflow: hidden;
+}
+
+.memberRow,
+.inviteRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-3;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.memberIdentity {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-width: 0;
+}
+
+.memberText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.memberName {
+  @include truncate;
+
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.memberEmail {
+  @include truncate;
+
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.memberControls {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  flex-shrink: 0;
+}
+
+.roleBadge {
+  font-family: $font-mono;
+  font-size: 11px;
+  padding: 2px $space-2;
+  border-radius: $radius-xs;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.roleOwner {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.createRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+
+  @include below($bp-sm) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.select {
+  @include focus-ring;
+
+  height: 36px;
+  padding: 0 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: $font-sans;
+  font-size: 13px;
+  flex: 1;
+}
+
+.linkCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent-subtle);
+}
+
+.linkHeading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.linkInput {
+  @include focus-ring;
+
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: $font-mono;
+  font-size: 12px;
+}
+
+.linkHint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.inviteMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.inviteLine {
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+
+.inviteSub {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.statusPending {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
+}
+
+.statusAccepted {
+  color: var(--color-success);
+  border-color: var(--color-success);
+  background-color: var(--color-success-subtle);
+}
+
+.statusInactive {
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.errorBanner {
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-danger);
+  background-color: var(--color-danger-subtle);
+  color: var(--color-danger);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.emptyInline {
+  margin: 0;
+  padding: $space-3;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: center;
+  border-radius: $radius-lg;
+  border: 1px dashed var(--color-border-strong);
+}
+
+// Standalone invitation accept page
+.acceptShell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--color-background);
+}
+
+.acceptTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: $topbar-height;
+  padding: 0 $space-6;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.acceptMain {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-6;
+}
+
+.acceptCard {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-6;
+  border-radius: $radius-xl;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.acceptTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 28px;
+}
+
+.acceptDesc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+}
+
+.acceptMetaBox {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.acceptMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  font-size: 13px;
+}
+
+.acceptMetaLabel {
+  color: var(--color-text-muted);
+}
+
+.acceptMetaValue {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.acceptActions {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}

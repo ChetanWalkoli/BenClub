@@ -42,7 +42,13 @@
   flex-shrink: 0;
 
   @include below($bp-md) {
+    gap: $space-2;
     padding: 0 $space-3;
+  }
+
+  @include below($bp-sm) {
+    gap: $space-2;
+    padding: 0 $space-2;
   }
 }
 
@@ -135,17 +141,23 @@
 .rightBar {
   display: flex;
   align-items: center;
-  gap: $space-3;
+  gap: $space-2;
   flex-shrink: 0;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
 
   @include below($bp-sm) {
-    gap: $space-2;
+    gap: $space-1;
   }
 }
 
 .settingsButton,
-.assistantButton {
-  @include below($bp-sm) {
+.headerActionButton {
+  @include below($bp-xl) {
     width: 32px;
     padding: 0;
 

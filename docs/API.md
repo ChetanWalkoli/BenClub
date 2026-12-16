@@ -149,3 +149,69 @@ Extracts prioritized implementation tasks (`tasks[]`, `incompleteIdeas`, `possib
 - `502 AI_INVALID_OUTPUT` / `AI_PROVIDER_ERROR`: Model output failed JSON, Zod, or semantic safety validation (after 1 bounded retry) or upstream failure
 - `503 AI_NOT_CONFIGURED` / `AI_DISABLED`: Server `GEMINI_API_KEY` unset or `AI_ENABLED=false`
 - `504 AI_TIMEOUT`: Gemini request exceeded `AI_REQUEST_TIMEOUT_MS`
+
+---
+
+## Members & Invitations (Day 6)
+
+### `GET /api/workspaces/:id/members` *(Owner or Editor)*
+Returns workspace members ordered with owners first, then editors by `joinedAt`.
+
+### `DELETE /api/workspaces/:id/members/:memberId` *(Owner removes editor, or Editor leaves self)*
+Removes a membership record scoped strictly to `:id`, immediately closing any active collaboration WebSocket for that user in the room.
+- **Protections:** Editors cannot remove other members (`403`); the last workspace owner can never be removed (`400`); cross-workspace member IDs return `404`.
+
+### `POST /api/workspaces/:id/invitations` *(Owner only, rate-limited)*
+Generates a single-use `editor` invitation with a 32-byte cryptographically random token (`crypto.randomBytes`). Only the SHA-256 `tokenHash` is persisted in MongoDB; the raw token and `${WEB_ORIGIN}/invite/<rawToken>` URL are returned once on creation.
+- **Body:** `{ expiresInHours?: number }` (1..720, default `72`)
+
+### `GET /api/workspaces/:id/invitations` *(Owner only)*
+Lists recent workspace invitations (`pending`, `accepted`, `revoked`, `expired`) without exposing `tokenHash`.
+
+### `DELETE /api/workspaces/:id/invitations/:invitationId` *(Owner only)*
+Revokes a pending invitation scoped to `:id`.
+
+### `GET /api/invitations/:token` *(Public, rate-limited)*
+Minimal safe token lookup returning `{ valid, status, role?, workspaceName?, inviterName?, expiresAt? }`. Never exposes `tokenHash`, internal `workspaceId`, or member details.
+
+### `POST /api/invitations/:token/accept` *(Authenticated + CSRF, rate-limited)*
+Atomically claims a pending, unexpired single-use invitation and adds the authenticated user as a workspace `editor`. Safe against concurrent acceptance races (atomic `findOneAndUpdate` + transaction when replica set is available, compensating rollback on standalone MongoDB).
+
+---
+
+## Comments & Replies (Day 6) *(Owner or Editor)*
+
+### `POST /api/workspaces/:id/comments`
+Creates a workspace-level comment (`objectId: null`) or object-attached comment (`objectId` validated against the authoritative Yjs canvas), or a 1-level reply (`parentCommentId`).
+- **Body:** `{ content (1..2000), objectId?, parentCommentId? }`
+- **Validation:** Rejects non-existent `objectId` (`400`) and replies deeper than 1 level (`400`).
+
+### `GET /api/workspaces/:id/comments`
+Lists threaded comments (`?scope=all|workspace|object&objectId=...`). Flags comments attached to deleted canvas nodes with `objectDeleted: true` and preserves soft-deleted parent threads that still have active replies (`isDeleted: true`).
+
+### `PATCH /api/comments/:commentId` *(Author only + CSRF)*
+Updates the caller's own active comment content.
+
+### `DELETE /api/comments/:commentId` *(Author or Workspace Owner moderation + CSRF)*
+Soft-deletes a comment, preserving thread structure when active replies exist.
+
+---
+
+## Version History & Collaborative Snapshots (Day 6)
+
+### `POST /api/workspaces/:id/snapshots` *(Owner or Editor, rate-limited)*
+Captures a named binary Yjs snapshot (`WorkspaceSnapshot`) from the live active room or MongoDB persisted document without mutating it. Enforces `DEFAULT_MAX_SNAPSHOT_BYTES` (`10 MiB`).
+- **Body:** `{ name (1..120) }`
+
+### `GET /api/workspaces/:id/snapshots` *(Owner or Editor)*
+Lists bounded snapshots (`?limit=1..100`, default `50`) plus `currentRevision`. Binary `snapshotState` is never included in API responses.
+
+### `GET /api/workspaces/:id/snapshots/:snapshotId` *(Owner or Editor)*
+Returns snapshot metadata and a decoded human-readable preview (`nodes[]` summaries + `edgeCount`).
+
+### `POST /api/workspaces/:id/snapshots/:snapshotId/restore` *(Owner only + CSRF)*
+Performs CRDT-safe collaborative restoration serialized per room:
+- Verifies optional `expectedRevision` (`409 SNAPSHOT_STALE_REVISION` if concurrent edits occurred).
+- Saves an automatic safety backup snapshot before mutating the canvas.
+- Generates forward Yjs diff mutations inside a single transaction on the live room `Y.Doc` (broadcasting to all connected WebSocket clients) and flushes to MongoDB before returning `200 OK`.
+- Never deletes historical snapshots and never modifies comments or workspace members.

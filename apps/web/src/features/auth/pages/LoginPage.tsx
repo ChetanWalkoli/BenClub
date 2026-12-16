@@ -68,7 +68,7 @@ export function LoginPage() {
       footer={
         <span>
           New to Benclub?{' '}
-          <Link to="/register" className={styles.inlineLink}>
+          <Link to="/register" state={location.state} className={styles.inlineLink}>
             Create an account
           </Link>
         </span>

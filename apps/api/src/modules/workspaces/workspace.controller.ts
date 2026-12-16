@@ -51,3 +51,40 @@ export async function update(req: Request, res: Response, next: NextFunction): P
     next(err);
   }
 }
+
+export async function listMembers(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const membership = req.workspaceMembership!;
+    const members = await workspaceService.listWorkspaceMembers(membership.workspaceId);
+    sendSuccess(res, 200, { members }, 'Workspace members retrieved successfully');
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function createRemoveMemberHandler(
+  onMemberRemoved?: (roomId: string, userId: string) => void
+) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const membership = req.workspaceMembership!;
+      const result = await workspaceService.removeWorkspaceMember(
+        membership.workspaceId,
+        req.params.memberId,
+        { userId: membership.userId, role: membership.role }
+      );
+      onMemberRemoved?.(result.roomId, result.removedUserId);
+      sendSuccess(
+        res,
+        200,
+        {
+          removedMemberId: result.removedMemberId,
+          selfRemoved: result.selfRemoved,
+        },
+        result.selfRemoved ? 'Left workspace' : 'Member removed from workspace'
+      );
+    } catch (err) {
+      next(err);
+    }
+  };
+}

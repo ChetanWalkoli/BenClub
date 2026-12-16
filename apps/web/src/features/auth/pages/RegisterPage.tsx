@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button, FieldError, FormBannerError, Input, Label, PasswordInput } from '../../../components/ui';
 import fieldStyles from '../../../components/ui/Input/Field.module.scss';
 import { AuthLayout } from '../../../layouts/AuthLayout/AuthLayout';
@@ -11,7 +11,9 @@ import styles from './AuthPages.module.scss';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const setUser = useAuthStore((s) => s.setUser);
+  const from = (location.state as { from?: string } | null)?.from || '/dashboard';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -47,7 +49,7 @@ export function RegisterPage() {
     try {
       const user = await authService.register(parsed.data);
       setUser(user);
-      navigate('/dashboard', { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setFormError(err.message);
@@ -73,7 +75,7 @@ export function RegisterPage() {
       footer={
         <span>
           Already have an account?{' '}
-          <Link to="/login" className={styles.inlineLink}>
+          <Link to="/login" state={location.state} className={styles.inlineLink}>
             Sign in
           </Link>
         </span>

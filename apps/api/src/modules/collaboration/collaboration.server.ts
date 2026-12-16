@@ -177,6 +177,9 @@ export function attachCollaborationServer(
       const room = rooms.get(roomId);
       return room && room.isLoaded ? room.doc : null;
     },
+    disconnectUserFromRoom: (roomId: string, userId: string) => {
+      rooms.get(roomId)?.disconnectUser(userId);
+    },
     close: async () => {
       for (const timer of emptyTimers.values()) {
         clearTimeout(timer);

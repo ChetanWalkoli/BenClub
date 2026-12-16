@@ -9,17 +9,26 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import type { CreateAIRateLimiterOptions } from './middleware/rate-limit.js';
 import { createAIRouter } from './modules/ai/ai.routes.js';
-import type { CanvasContextService } from './modules/ai/canvas-context.service.js';
+import { CanvasContextService } from './modules/ai/canvas-context.service.js';
 import type { StructuredAIProvider } from './modules/ai/gemini.client.js';
 import { SESSION_COOKIE_NAME } from './modules/auth/auth.controller.js';
 import { authRouter } from './modules/auth/auth.routes.js';
-import { workspaceRouter } from './modules/workspaces/workspace.routes.js';
+import { createCommentRouters } from './modules/comments/comment.routes.js';
+import {
+  publicInvitationsRouter,
+  workspaceInvitationsRouter,
+} from './modules/invitations/invitation.routes.js';
+import { createSnapshotRouter } from './modules/snapshots/snapshot.routes.js';
+import { SnapshotService } from './modules/snapshots/snapshot.service.js';
+import { createWorkspaceRouter } from './modules/workspaces/workspace.routes.js';
 import { sendSuccess } from './utils/api-response.js';
 
 export interface CreateAppOptions {
   mongoUri?: string;
   useMemorySessionStore?: boolean;
   canvasContextService?: CanvasContextService;
+  snapshotService?: SnapshotService;
+  onMemberRemoved?: (roomId: string, userId: string) => void;
   aiProvider?: StructuredAIProvider;
   aiRateLimitOptions?: CreateAIRateLimiterOptions;
   aiMaxPromptLength?: number;
@@ -95,12 +104,21 @@ export function createServerApp(options: CreateAppOptions = {}): ServerAppContex
     );
   });
 
+  const canvasContextService = options.canvasContextService ?? new CanvasContextService();
+  const snapshotService = options.snapshotService ?? new SnapshotService();
+  const { workspaceCommentsRouter, commentsRouter } = createCommentRouters(canvasContextService);
+
   app.use('/api/auth', authRouter);
-  app.use('/api/workspaces', workspaceRouter);
+  app.use('/api/workspaces', createWorkspaceRouter({ onMemberRemoved: options.onMemberRemoved }));
+  app.use('/api/workspaces', workspaceCommentsRouter);
+  app.use('/api/workspaces', workspaceInvitationsRouter);
+  app.use('/api/workspaces', createSnapshotRouter(snapshotService));
+  app.use('/api/comments', commentsRouter);
+  app.use('/api/invitations', publicInvitationsRouter);
   app.use(
     '/api/ai',
     createAIRouter({
-      contextService: options.canvasContextService,
+      contextService: canvasContextService,
       provider: options.aiProvider,
       rateLimitOptions: options.aiRateLimitOptions,
       maxPromptLength: options.aiMaxPromptLength,

@@ -79,6 +79,11 @@ Both themes are first-class and controlled via `data-theme="light" | "dark"` on 
   - Docked `392px` right drafting rail (`AIAssistantPanel`) separated by a single hairline border on desktop and responsive full-height overlay below `768px`.
   - Uses Lucide line icons (`Cpu`, `FileText`, `GitBranch`, `Network`, `LayoutGrid`, `ListChecks`) — zero sparkle icons, zero emojis, zero purple gradients or glows.
   - Operation tabs (`Summary`, `Roadmap`, `Diagram`, `Draft`, `Tasks`), plain-language privacy notice, honest loading spinner (no artificial typing/streaming effect), mono metadata tags (`IBM Plex Mono`) for model, object count, priority, task order, and revision fingerprint, plus explicit `Approve & apply` / `Discard` and stale-context `Regenerate` controls.
+- **Team Collaboration Panels & Sharing Dialogs (Day 6):**
+  - Single mutually-exclusive `392px` right rail (`Comments` | `History` | `Assistant`) keeps the canvas as the visual priority on desktop and slides over cleanly below `768px`. Header action labels compact to `32px` icon buttons below `1280px`.
+  - `CommentPanel`: Workspace / Selected-object filter tabs, 1-level indented reply rails, author avatars, mono timestamps, quiet `Attached object removed` warning badges for orphaned object discussions, and clean inline edit/reply forms.
+  - `InviteDialog` (Members & Sharing) and `/invite/:token` (`InvitationAcceptPage`): Restrained hairline member rows, role tags, single-use archival-teal link box with copy button, and revoke confirmation.
+  - `VersionHistoryPanel` & `RestoreConfirmDialog`: Structured chronological snapshot cards with `Current` and `Safety backup` quiet mono tags, inline node summary preview, and explicit multi-point restore confirmation dialog.
 
 ## 6. Mandatory Unslop Workflow
 

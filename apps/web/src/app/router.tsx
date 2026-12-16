@@ -4,6 +4,7 @@ import { LoadingState } from '../components/ui';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
+import { InvitationAcceptPage } from '../features/invitations/components/InvitationAcceptPage';
 import { WorkspacePage } from '../features/workspaces/pages/WorkspacePage';
 import { useAuthStore } from '../stores/auth.store';
 
@@ -40,13 +41,15 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
 function PublicOnlyRoute({ children }: { children: ReactNode }) {
   const status = useAuthStore((s) => s.status);
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from || '/dashboard';
 
   if (status === 'idle' || status === 'loading') {
     return <FullScreenLoading />;
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={from} replace />;
   }
 
   return <>{children}</>;
@@ -89,6 +92,7 @@ export function AppRouter() {
             </ProtectedRoute>
           }
         />
+        <Route path="/invite/:token" element={<InvitationAcceptPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { User } from '../../models/user.model.js';
 import { Workspace, type IWorkspace } from '../../models/workspace.model.js';
 import { WorkspaceMember, type WorkspaceRole } from '../../models/workspace-member.model.js';
-import { NotFoundError } from '../../utils/errors.js';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../utils/errors.js';
 import type { CreateWorkspaceInput, UpdateWorkspaceInput } from './workspace.validation.js';
 
 export interface WorkspaceSummary {
@@ -245,4 +245,96 @@ export async function updateWorkspace(
   }
 
   return getWorkspaceDetail(workspaceId, role);
+}
+
+export async function listWorkspaceMembers(workspaceId: string): Promise<WorkspaceMemberInfo[]> {
+  const workspaceObjectId = new mongoose.Types.ObjectId(workspaceId);
+  const memberRecords = await WorkspaceMember.find({ workspaceId: workspaceObjectId })
+    .sort({ joinedAt: 1 })
+    .lean();
+
+  const userIds = memberRecords.map((m) => m.userId);
+  const users = await User.find({ _id: { $in: userIds } })
+    .select('name email')
+    .lean();
+  const userMap = new Map(users.map((u) => [u._id.toString(), u]));
+
+  const members: WorkspaceMemberInfo[] = memberRecords
+    .map((record) => {
+      const user = userMap.get(record.userId.toString());
+      if (!user) return null;
+      return {
+        id: record._id.toString(),
+        userId: record.userId.toString(),
+        name: user.name,
+        email: user.email,
+        role: record.role,
+        joinedAt: record.joinedAt.toISOString(),
+      };
+    })
+    .filter((item): item is WorkspaceMemberInfo => item !== null);
+
+  // Present owners first, then editors ordered by join time
+  members.sort((a, b) => {
+    if (a.role === b.role) return a.joinedAt.localeCompare(b.joinedAt);
+    return a.role === 'owner' ? -1 : 1;
+  });
+
+  return members;
+}
+
+export async function removeWorkspaceMember(
+  workspaceId: string,
+  memberId: string,
+  actor: { userId: string; role: WorkspaceRole }
+): Promise<{ removedMemberId: string; removedUserId: string; roomId: string; selfRemoved: boolean }> {
+  if (!mongoose.Types.ObjectId.isValid(memberId)) {
+    throw new BadRequestError('Invalid member identifier');
+  }
+
+  const workspace = await Workspace.findById(workspaceId)
+    .select('_id collaborationRoomId')
+    .lean();
+  if (!workspace) {
+    throw new NotFoundError('Workspace not found');
+  }
+
+  const target = await WorkspaceMember.findOne({
+    _id: memberId,
+    workspaceId: workspace._id,
+  });
+
+  if (!target) {
+    throw new NotFoundError('Workspace member not found');
+  }
+
+  const isSelf = target.userId.toString() === actor.userId;
+
+  // Editors may only remove themselves (leave workspace), never remove another member
+  if (actor.role !== 'owner' && !isSelf) {
+    throw new ForbiddenError('Only workspace owners can remove other members');
+  }
+
+  // Never allow removing the last workspace owner
+  if (target.role === 'owner') {
+    const ownerCount = await WorkspaceMember.countDocuments({
+      workspaceId: workspace._id,
+      role: 'owner',
+    });
+    if (ownerCount <= 1) {
+      throw new BadRequestError('Cannot remove the last workspace owner');
+    }
+    if (actor.role !== 'owner') {
+      throw new ForbiddenError('Insufficient workspace permissions for this action');
+    }
+  }
+
+  await WorkspaceMember.deleteOne({ _id: target._id, workspaceId: workspace._id });
+
+  return {
+    removedMemberId: target._id.toString(),
+    removedUserId: target.userId.toString(),
+    roomId: workspace.collaborationRoomId,
+    selfRemoved: isSelf,
+  };
 }

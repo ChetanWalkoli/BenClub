@@ -4,24 +4,46 @@ import { env } from './config/env.js';
 import { createServerApp } from './app.js';
 import { CanvasDocument } from './models/canvas-document.model.js';
 import { CanvasDocumentUpdate } from './models/canvas-document-update.model.js';
+import { Comment } from './models/comment.model.js';
+import { Invitation } from './models/invitation.model.js';
+import { WorkspaceSnapshot } from './models/workspace-snapshot.model.js';
 import { attachCollaborationServer } from './modules/collaboration/collaboration.server.js';
 import type { CollaborationServerHandle } from './modules/collaboration/collaboration.types.js';
 import { MongoRoomPersistence } from './modules/collaboration/persistence/mongo-room-persistence.js';
 import { CanvasContextService } from './modules/ai/canvas-context.service.js';
+import { SnapshotService } from './modules/snapshots/snapshot.service.js';
 import { logger } from './utils/logger.js';
 
 async function startServer(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
-  await Promise.all([CanvasDocument.syncIndexes(), CanvasDocumentUpdate.syncIndexes()]);
+  await Promise.all([
+    CanvasDocument.syncIndexes(),
+    CanvasDocumentUpdate.syncIndexes(),
+    Comment.syncIndexes(),
+    Invitation.syncIndexes(),
+    WorkspaceSnapshot.syncIndexes(),
+  ]);
 
   const persistence = new MongoRoomPersistence();
   let collaborationRef: CollaborationServerHandle | null = null;
+  const getActiveRoomDoc = (roomId: string) => collaborationRef?.getActiveRoomDoc(roomId) ?? null;
+
   const canvasContextService = new CanvasContextService({
-    getActiveRoomDoc: (roomId) => collaborationRef?.getActiveRoomDoc(roomId) ?? null,
+    getActiveRoomDoc,
+    persistence,
+  });
+  const snapshotService = new SnapshotService({
+    getActiveRoomDoc,
     persistence,
   });
 
-  const { app, sessionMiddleware } = createServerApp({ canvasContextService });
+  const { app, sessionMiddleware } = createServerApp({
+    canvasContextService,
+    snapshotService,
+    onMemberRemoved: (roomId, userId) => {
+      collaborationRef?.disconnectUserFromRoom(roomId, userId);
+    },
+  });
   const httpServer = http.createServer(app);
 
   const collaboration = attachCollaborationServer(httpServer, {

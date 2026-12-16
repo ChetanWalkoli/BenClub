@@ -77,3 +77,14 @@ Integrated into the existing Express HTTP server (`apps/api/src/modules/collabor
 - Inactive workspaces are reconstructed into a temporary `Y.Doc` via `MongoRoomPersistence.loadDocument(roomId, tempDoc)` without creating an active collaboration room or mutating stored updates.
 - Both backend (`computeCanvasRevisionFingerprint`) and frontend (`computeCanvasRevision`) compute an identical deterministic dual-FNV-1a revision fingerprint over canonical sorted nodes and edges so the AI Assistant detects concurrent edits made while a response was generating and blocks silent stale application.
 - User-approved AI proposals are applied via `CanvasStateAdapter.applyBatch({ nodes, edges })` inside a single `YjsCanvasAdapter` transaction (`LOCAL_CANVAS_ORIGIN`) bracketed by `undoManager.stopCapturing()`, ensuring one `Ctrl+Z` reverses the entire AI insertion while broadcasting to all collaborators via WebSocket and persisting durably to IndexedDB and MongoDB.
+
+### Day 6 Manual Version History & CRDT-Safe Restoration (Implemented)
+- **Why naive `Y.applyUpdate(oldSnapshot)` is NOT used:** In Yjs, applying an older binary update merges historical logical clocks with newer edits rather than rolling them back.
+- **Forward Diff-Based Restoration (`apps/api/src/modules/snapshots/snapshot-restorer.ts`):**
+  1. Serialized per `roomId` via `SnapshotService.runSerializedRestore()` so concurrent restores cannot race.
+  2. Verifies optional `expectedRevision` against the live/persisted document revision (`409 SNAPSHOT_STALE_REVISION` on concurrent edits).
+  3. Persists an automatic `Safety backup` snapshot (`isAutoSafety: true`) before mutating any state.
+  4. Decodes the target binary `WorkspaceSnapshot.snapshotState` into a temporary `Y.Doc`, computes the exact diff against the authoritative `Y.Doc`, and applies deletions (removing post-snapshot nodes/edges), restorations (re-creating missing nodes/edges), and in-place scalar/`Y.Text` updates inside ONE coordinated `liveDoc.transact(..., SNAPSHOT_RESTORE_ORIGIN)` transaction.
+  5. For active rooms, `CollaborationRoom.handleDocUpdate` immediately broadcasts the binary Yjs update to all connected clients and persists it through `MongoRoomPersistence`; for inactive rooms, the generated update is persisted directly and flushed to MongoDB before returning `200 OK`.
+- **Undo/Redo Boundary:** Because restoration is a server-originated transaction (`SNAPSHOT_RESTORE_ORIGIN`, not `LOCAL_CANVAS_ORIGIN`), clients' local `Y.UndoManager` stacks are preserved without corrupting collaborators' edits, and the automatically saved **Safety backup** snapshot provides deterministic one-click rollback.
+- **Live Member Revocation:** Removing a workspace member triggers `CollaborationServerHandle.disconnectUserFromRoom(roomId, userId)` to close active collaboration sockets immediately.

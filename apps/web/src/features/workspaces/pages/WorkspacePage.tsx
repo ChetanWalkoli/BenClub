@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, Cpu, Settings } from 'lucide-react';
+import {
+  ChevronRight,
+  Cpu,
+  History,
+  MessageSquare,
+  Settings,
+  Users,
+} from 'lucide-react';
 import {
   BrandMark,
   Button,
@@ -10,31 +17,48 @@ import {
 } from '../../../components/ui';
 import { ApiClientError } from '../../../lib/api-client';
 import { useAuthStore } from '../../../stores/auth.store';
-import type { WorkspaceDetail } from '../../../types/api';
+import type { WorkspaceDetail, WorkspaceMemberInfo } from '../../../types/api';
 import { AIAssistantPanel } from '../../ai/components/AIAssistantPanel';
 import { Canvas } from '../../canvas/components/Canvas/Canvas';
+import { useCanvasUiStore } from '../../canvas/state/canvasStore';
+import type { CanvasNode } from '../../canvas/types/canvas.types';
+import { computeCanvasRevision } from '../../canvas/utils/canvasRevision';
 import { CollaboratorAvatars } from '../../collaboration/components/CollaboratorAvatars';
 import { ConnectionStatus } from '../../collaboration/components/ConnectionStatus';
 import { DraftMigrationBanner } from '../../collaboration/components/DraftMigrationBanner';
 import { useCollaboration } from '../../collaboration/hooks/useCollaboration';
 import { YjsCollaborationProvider } from '../../collaboration/providers/YjsCollaborationProvider';
+import { CommentPanel } from '../../comments/components/CommentPanel';
+import { InviteDialog } from '../../invitations/components/InviteDialog';
+import { VersionHistoryPanel } from '../../snapshots/components/VersionHistoryPanel';
 import { EditWorkspaceDialog } from '../components/EditWorkspaceDialog';
 import * as workspaceService from '../services/workspace.service';
 import styles from './WorkspacePage.module.scss';
+
+type ActiveRightPanel = 'none' | 'comments' | 'history' | 'ai';
 
 interface CollaborativeWorkspaceContentProps {
   workspace: WorkspaceDetail;
   currentUserId: string;
   onWorkspaceUpdated: (updated: WorkspaceDetail) => void;
+  onMembersUpdated: (members: WorkspaceMemberInfo[]) => void;
+  onLeftWorkspace: () => void;
 }
 
 function CollaborativeWorkspaceContent({
   workspace,
   currentUserId,
   onWorkspaceUpdated,
+  onMembersUpdated,
+  onLeftWorkspace,
 }: CollaborativeWorkspaceContentProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState<ActiveRightPanel>('none');
+
+  const selectedNodeIds = useCanvasUiStore((s) => s.selectedNodeIds);
+  const selectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
+
   const {
     adapter,
     status,
@@ -47,6 +71,34 @@ function CollaborativeWorkspaceContent({
     importPendingDraft,
     dismissPendingDraft,
   } = useCollaboration();
+
+  const [canvasNodes, setCanvasNodes] = useState<CanvasNode[]>(() =>
+    adapter ? adapter.getSnapshot().nodes : []
+  );
+  const [canvasRevision, setCanvasRevision] = useState<string>(() =>
+    adapter ? computeCanvasRevision(adapter.getSnapshot()) : ''
+  );
+
+  useEffect(() => {
+    if (!adapter) {
+      setCanvasNodes([]);
+      setCanvasRevision('');
+      return;
+    }
+
+    const sync = () => {
+      const snap = adapter.getSnapshot();
+      setCanvasNodes(snap.nodes);
+      setCanvasRevision(computeCanvasRevision(snap));
+    };
+
+    sync();
+    return adapter.subscribe(sync);
+  }, [adapter]);
+
+  const togglePanel = (panel: Exclude<ActiveRightPanel, 'none'>) => {
+    setActivePanel((prev) => (prev === panel ? 'none' : panel));
+  };
 
   const isOwner = workspace.role === 'owner';
 
@@ -86,30 +138,67 @@ function CollaborativeWorkspaceContent({
             totalMemberCount={workspace.memberCount}
           />
 
-          <Button
-            variant={aiPanelOpen ? 'primary' : 'secondary'}
-            size="sm"
-            className={styles.assistantButton}
-            aria-label="Canvas Assistant"
-            aria-pressed={aiPanelOpen}
-            icon={<Cpu size={15} strokeWidth={1.5} />}
-            onClick={() => setAiPanelOpen((prev) => !prev)}
-          >
-            Assistant
-          </Button>
-
-          {isOwner && (
+          <div className={styles.headerActions}>
             <Button
               variant="secondary"
               size="sm"
-              className={styles.settingsButton}
-              aria-label="Workspace settings"
-              icon={<Settings size={15} strokeWidth={1.5} />}
-              onClick={() => setSettingsOpen(true)}
+              className={styles.headerActionButton}
+              aria-label="Members and sharing"
+              icon={<Users size={15} strokeWidth={1.5} />}
+              onClick={() => setMembersOpen(true)}
             >
-              Settings
+              Members
             </Button>
-          )}
+
+            <Button
+              variant={activePanel === 'comments' ? 'primary' : 'secondary'}
+              size="sm"
+              className={styles.headerActionButton}
+              aria-label="Workspace comments"
+              aria-pressed={activePanel === 'comments'}
+              icon={<MessageSquare size={15} strokeWidth={1.5} />}
+              onClick={() => togglePanel('comments')}
+            >
+              Comments
+            </Button>
+
+            <Button
+              variant={activePanel === 'history' ? 'primary' : 'secondary'}
+              size="sm"
+              className={styles.headerActionButton}
+              aria-label="Version history"
+              aria-pressed={activePanel === 'history'}
+              icon={<History size={15} strokeWidth={1.5} />}
+              onClick={() => togglePanel('history')}
+            >
+              History
+            </Button>
+
+            <Button
+              variant={activePanel === 'ai' ? 'primary' : 'secondary'}
+              size="sm"
+              className={styles.headerActionButton}
+              aria-label="Canvas Assistant"
+              aria-pressed={activePanel === 'ai'}
+              icon={<Cpu size={15} strokeWidth={1.5} />}
+              onClick={() => togglePanel('ai')}
+            >
+              Assistant
+            </Button>
+
+            {isOwner && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className={styles.settingsButton}
+                aria-label="Workspace settings"
+                icon={<Settings size={15} strokeWidth={1.5} />}
+                onClick={() => setSettingsOpen(true)}
+              >
+                Settings
+              </Button>
+            )}
+          </div>
 
           <ThemeToggle compact />
         </div>
@@ -122,7 +211,7 @@ function CollaborativeWorkspaceContent({
               roomId={workspace.collaborationRoomId}
               currentUserId={currentUserId}
               adapter={adapter}
-              shortcutsDisabled={settingsOpen}
+              shortcutsDisabled={settingsOpen || membersOpen}
             />
           ) : (
             <LoadingState label="Initializing canvas" />
@@ -137,15 +226,46 @@ function CollaborativeWorkspaceContent({
           )}
         </div>
 
-        {aiPanelOpen && (
+        {activePanel === 'comments' && (
+          <CommentPanel
+            workspaceId={workspace.id}
+            currentUserId={currentUserId}
+            currentUserRole={workspace.role}
+            selectedNodeId={selectedNodeId}
+            canvasNodes={canvasNodes}
+            onClose={() => setActivePanel('none')}
+          />
+        )}
+
+        {activePanel === 'history' && (
+          <VersionHistoryPanel
+            workspaceId={workspace.id}
+            currentUserRole={workspace.role}
+            currentCanvasRevision={canvasRevision}
+            onClose={() => setActivePanel('none')}
+          />
+        )}
+
+        {activePanel === 'ai' && (
           <AIAssistantPanel
             workspaceId={workspace.id}
             currentUserId={currentUserId}
             adapter={adapter}
-            onClose={() => setAiPanelOpen(false)}
+            onClose={() => setActivePanel('none')}
           />
         )}
       </main>
+
+      <InviteDialog
+        open={membersOpen}
+        workspaceId={workspace.id}
+        workspaceName={workspace.name}
+        currentUserId={currentUserId}
+        currentUserRole={workspace.role}
+        onClose={() => setMembersOpen(false)}
+        onMembersChanged={onMembersUpdated}
+        onSelfRemoved={onLeftWorkspace}
+      />
 
       {isOwner && (
         <EditWorkspaceDialog
@@ -194,6 +314,12 @@ export function WorkspacePage() {
     void loadWorkspace();
   }, [loadWorkspace]);
 
+  const handleMembersUpdated = useCallback((members: WorkspaceMemberInfo[]) => {
+    setWorkspace((prev) =>
+      prev ? { ...prev, members, memberCount: members.length } : prev
+    );
+  }, []);
+
   if (loading) {
     return (
       <div className={styles.stateShell}>
@@ -235,6 +361,8 @@ export function WorkspacePage() {
         workspace={workspace}
         currentUserId={currentUser.id}
         onWorkspaceUpdated={setWorkspace}
+        onMembersUpdated={handleMembersUpdated}
+        onLeftWorkspace={() => navigate('/dashboard', { replace: true })}
       />
     </YjsCollaborationProvider>
   );

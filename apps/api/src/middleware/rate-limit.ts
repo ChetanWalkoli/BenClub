@@ -37,3 +37,41 @@ export function createAIRateLimiter(options: CreateAIRateLimiterOptions = {}) {
 }
 
 export const aiRateLimiter = createAIRateLimiter();
+
+export const invitationCreateRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req: Request) => req.currentUser?.id ?? req.ip ?? 'anonymous',
+  skip: () => env.NODE_ENV === 'test',
+  message: {
+    success: false,
+    message: 'Too many invitations created recently. Please wait before creating more.',
+  },
+});
+
+export const invitationLookupRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.NODE_ENV === 'test',
+  message: {
+    success: false,
+    message: 'Too many invitation requests. Please try again later.',
+  },
+});
+
+export const snapshotCreateRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req: Request) => req.currentUser?.id ?? req.ip ?? 'anonymous',
+  skip: () => env.NODE_ENV === 'test',
+  message: {
+    success: false,
+    message: 'Too many snapshots created recently. Please wait a moment before creating another.',
+  },
+});

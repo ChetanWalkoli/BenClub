@@ -1,0 +1,364 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 392px;
+  height: 100%;
+  flex-shrink: 0;
+  background-color: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  overflow: hidden;
+  z-index: 25;
+
+  @include below($bp-md) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border-left: none;
+    z-index: 40;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  height: 48px;
+  padding: 0 $space-4;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.headerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.headerIcon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 20px;
+}
+
+.countPill {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  padding: 2px $space-2;
+  border-radius: $radius-xs;
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+
+.closeButton {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-sm;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-3 $space-4;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  flex-shrink: 0;
+}
+
+.filterTab {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  height: 28px;
+  padding: 0 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.filterTabActive {
+  background-color: var(--color-accent-subtle);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.errorBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-danger);
+  background-color: var(--color-danger-subtle);
+  color: var(--color-danger);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-6 $space-4;
+  border-radius: $radius-lg;
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-background);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.emptyDesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+.threadCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-3;
+  border-radius: $radius-lg;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.threadMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.objectBadge {
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  padding: 2px 6px;
+  border-radius: $radius-xs;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.orphanedBadge {
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-warning);
+  padding: 2px 6px;
+  border-radius: $radius-xs;
+  border: 1px solid var(--color-warning);
+  background-color: var(--color-warning-subtle);
+}
+
+.commentItem {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.commentHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
+.authorRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.authorName {
+  @include truncate;
+
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.timestamp {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.commentBody {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.deletedBody {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.itemActions {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.actionLink {
+  @include focus-ring;
+  @include transition-surface;
+
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  padding: 2px 6px;
+  border-radius: $radius-xs;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+}
+
+.actionDanger:hover {
+  color: var(--color-danger);
+  background-color: var(--color-danger-subtle);
+}
+
+.repliesList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding-left: $space-3;
+  margin-left: $space-2;
+  border-left: 2px solid var(--color-border-strong);
+}
+
+.composerFooter {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-3 $space-4;
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  flex-shrink: 0;
+}
+
+.composerContext {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.textarea {
+  @include focus-ring;
+  @include transition-surface;
+
+  width: 100%;
+  min-height: 68px;
+  max-height: 140px;
+  padding: $space-2 $space-3;
+  border-radius: $radius-md;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: $font-sans;
+  font-size: 13px;
+  line-height: 20px;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+}
+
+.inlineForm {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.formButtons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-2;
+}

@@ -10,17 +10,40 @@ import {
   updateWorkspaceSchema,
 } from './workspace.validation.js';
 
-export const workspaceRouter = Router();
+export interface CreateWorkspaceRouterOptions {
+  onMemberRemoved?: (roomId: string, userId: string) => void;
+}
 
-workspaceRouter.use(authenticate);
+export function createWorkspaceRouter(options: CreateWorkspaceRouterOptions = {}): Router {
+  const router = Router();
 
-workspaceRouter.post('/', csrfProtection, validate(createWorkspaceSchema), workspaceController.create);
-workspaceRouter.get('/', validate(listWorkspacesQuerySchema, 'query'), workspaceController.list);
-workspaceRouter.get('/:id', requireWorkspaceRole(['owner', 'editor']), workspaceController.getById);
-workspaceRouter.patch(
-  '/:id',
-  csrfProtection,
-  requireWorkspaceRole(['owner']),
-  validate(updateWorkspaceSchema),
-  workspaceController.update
-);
+  router.use(authenticate);
+
+  router.post('/', csrfProtection, validate(createWorkspaceSchema), workspaceController.create);
+  router.get('/', validate(listWorkspacesQuerySchema, 'query'), workspaceController.list);
+  router.get('/:id', requireWorkspaceRole(['owner', 'editor']), workspaceController.getById);
+  router.patch(
+    '/:id',
+    csrfProtection,
+    requireWorkspaceRole(['owner']),
+    validate(updateWorkspaceSchema),
+    workspaceController.update
+  );
+
+  // Member management (Day 6)
+  router.get(
+    '/:id/members',
+    requireWorkspaceRole(['owner', 'editor']),
+    workspaceController.listMembers
+  );
+  router.delete(
+    '/:id/members/:memberId',
+    csrfProtection,
+    requireWorkspaceRole(['owner', 'editor']),
+    workspaceController.createRemoveMemberHandler(options.onMemberRemoved)
+  );
+
+  return router;
+}
+
+export const workspaceRouter = createWorkspaceRouter();

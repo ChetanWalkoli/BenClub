@@ -34,8 +34,12 @@ export interface CollaborationServerHandle {
   /**
    * Returns the active room's loaded Y.Doc if currently resident in memory,
    * or null if the room is inactive / not yet loaded. Callers MUST treat the
-   * returned document as read-only.
+   * returned document as read-only unless performing coordinated server-side operations.
    */
   getActiveRoomDoc(roomId: string): Y.Doc | null;
+  /**
+   * Terminates active WebSocket connections belonging to a removed user in a room.
+   */
+  disconnectUserFromRoom(roomId: string, userId: string): void;
   close(): Promise<void>;
 }

@@ -12,12 +12,15 @@ BenClub/
       src/
         config/             # Zod env validation and MongoDB connection
         middleware/         # Auth, RBAC authorization, CSRF, Zod validation, rate-limit, error handler
-        models/             # User, Workspace, WorkspaceMember, CanvasDocument, CanvasDocumentUpdate
+        models/             # User, Workspace, WorkspaceMember, CanvasDocument, CanvasDocumentUpdate, Comment, Invitation, WorkspaceSnapshot
         modules/
           ai/               # Gemini client, CanvasContextService, 5 structured operations, Zod/semantic validation
           auth/             # Controller, service, routes, validation
           collaboration/    # Authenticated Yjs WebSocket server, rooms, awareness sanitizer, MongoDB persistence
-          workspaces/       # Controller, service, routes, validation
+          comments/         # Threaded workspace/object comments, soft deletion, orphan detection
+          invitations/      # Hashed single-use editor invitation links, lookup, atomic acceptance
+          snapshots/        # Manual binary Yjs snapshots, preview, serialized diff-based CRDT restore
+          workspaces/       # Workspace CRUD and member listing/removal
         types/              # Express request/session type augmentations
         utils/              # AppError hierarchy, response helpers, safe logger
         app.ts              # Express app factory
@@ -32,7 +35,10 @@ BenClub/
           auth/             # Login, Register pages, validation, service
           canvas/           # Interactive @xyflow/react canvas engine, custom nodes, state adapter, revision hash
           collaboration/    # YjsCanvasAdapter, YjsCollaborationProvider, awareness, presence UI
+          comments/         # CommentPanel, CommentThread, CommentItem, CommentComposer, ReplyComposer
           dashboard/        # Authenticated Dashboard page
+          invitations/      # InviteDialog (Members & Sharing), InvitationList, InviteLink, InvitationAcceptPage
+          snapshots/        # VersionHistoryPanel, snapshot preview, RestoreConfirmDialog
           workspaces/       # Workspace page, list item, create/edit dialogs, service
         layouts/            # AuthLayout and DashboardLayout
         lib/                # Fetch API client with automatic CSRF handling & formatters
