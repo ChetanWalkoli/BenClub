@@ -30,6 +30,7 @@ export interface RoomPersistenceHook {
 
 export interface CollaborationServerHandle {
   getActiveRoomCount(): number;
+  getTotalClientCount(): number;
   getRoomClientCount(roomId: string): number;
   /**
    * Returns the active room's loaded Y.Doc if currently resident in memory,

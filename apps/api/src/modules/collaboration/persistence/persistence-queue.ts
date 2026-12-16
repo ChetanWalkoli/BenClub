@@ -15,6 +15,22 @@ export class RoomPersistenceQueue {
     return this.pendingCounts.get(roomId) ?? 0;
   }
 
+  public getTotalPendingCount(): number {
+    let total = 0;
+    for (const count of this.pendingCounts.values()) {
+      total += count;
+    }
+    return total;
+  }
+
+  public getTotalBufferedCount(): number {
+    let total = 0;
+    for (const items of this.queuedUpdates.values()) {
+      total += items.length;
+    }
+    return total;
+  }
+
   /**
    * Executes an asynchronous operation strictly serialized per room while allowing
    * unrelated rooms to persist concurrently.

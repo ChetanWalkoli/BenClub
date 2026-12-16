@@ -2,33 +2,27 @@
 
 **Create together. Stay in sync. Turn ideas into action.**
 
-Benclub is an AI-powered, offline-capable collaborative visual creation platform built as a 7-day MVP. This repository currently contains the **Day 1 Foundation**: authentication, MongoDB-backed sessions, workspace management with owner/editor RBAC foundations, a workspace shell ready for React Flow and Yjs, and an Unslop-crafted light/dark design system.
+Benclub is an AI-powered, offline-capable collaborative visual creation platform built over a 7-day engineering roadmap and validated end to end against MongoDB Atlas and the Gemini API. It combines a React Flow visual canvas (`@xyflow/react`), Yjs CRDT multiplayer editing, `y-indexeddb` browser offline persistence, durable MongoDB binary update logs & compacted snapshots, a canvas-aware Gemini AI assistant (`gemini-3.5-flash-lite`), threaded comments, hashed single-use invitations, and CRDT-safe version history restoration.
 
 ## Tech Stack
 
-- **Frontend (`apps/web`):** React 19, TypeScript, Vite 6, SCSS Modules, React Router 7, Zustand, Lucide React, Framer Motion, Zod, Fontsource (`Geist` + `IBM Plex Mono`)
-- **Backend (`apps/api`):** Node.js, Express 4, TypeScript, MongoDB, Mongoose 8, Zod, `bcryptjs`, `express-session` + `connect-mongo`, `helmet`, `cors`, `express-rate-limit`
+- **Frontend (`apps/web`):** React 19, TypeScript, Vite 6, `@xyflow/react` 13, `yjs` 13, `y-websocket` 3, `y-indexeddb` 9, SCSS Modules, React Router 7, Zustand, Lucide React, Framer Motion, Zod, Fontsource (`Geist` + `IBM Plex Mono`)
+- **Backend (`apps/api`):** Node.js, Express 4, TypeScript, `ws` 8, `yjs` 13, `y-protocols`, `@google/genai`, MongoDB, Mongoose 8, Zod, `bcryptjs`, `express-session` + `connect-mongo`, `helmet`, `cors`, `express-rate-limit`
 - **Design Methodology:** [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0) — installed locally in `.agents/skills/unslop` and enforced via `AGENTS.md`
 
 ## Folder Structure
 
 ```text
 BenClub/
-  .agents/skills/unslop/   # Installed Unslop design skill
+  .agents/skills/unslop/     # Installed Unslop design skill
   apps/
-    api/                   # Express + TypeScript + MongoDB API
-    web/                   # React + TypeScript + Vite + SCSS Modules SPA
-  docs/
-    PRD.md
-    ARCHITECTURE.md
-    FRONTEND_DESIGN_SYSTEM.md
-    COLLABORATION_ARCHITECTURE.md
-    SECURITY.md
-    API.md
-    DAY_1_COMPLETION.md
-    THIRD_PARTY_NOTICES.md
-  .env.example
-  AGENTS.md
+    api/                     # Express + TypeScript + MongoDB + Yjs WS + Gemini AI API
+    web/                     # React + TypeScript + Vite + React Flow SPA (+ vercel.json)
+  docs/                      # Architecture, security, API, deployment, demo & milestone reports
+  .env.example               # Local development environment template
+  .env.production.example    # Production environment template (no secrets)
+  render.yaml                # Single-instance persistent backend deployment manifest
+  AGENTS.md                  # Permanent agent instructions (including mandatory Unslop workflow)
   package.json
 ```
 
@@ -68,17 +62,21 @@ Open `http://localhost:5173` in your browser. Vite proxies `/api/*` to `http://l
 
 ## Environment Variables
 
-See `.env.example` for the full template:
+See `.env.example` for local development and `.env.production.example` for production deployments:
 
 | Variable | Description | Default (Dev) |
 |---|---|---|
 | `NODE_ENV` | `development`, `test`, or `production` | `development` |
-| `PORT` | Express API port | `4000` |
-| `MONGODB_URI` | MongoDB connection string (required in production) | `mongodb://127.0.0.1:27017/benclub` |
+| `PORT` | Express API + WebSocket server port | `4000` |
+| `MONGODB_URI` | MongoDB / MongoDB Atlas URI (required in production) | `mongodb://127.0.0.1:27017/benclub` |
 | `SESSION_SECRET` | Express session signing secret (32+ chars required in production) | Dev fallback only |
-| `WEB_ORIGIN` | Allowed frontend origin for CORS and CSRF Origin checks | `http://localhost:5173` |
+| `WEB_ORIGIN` | Allowed HTTPS origin for CORS, CSRF Origin, WS Origin, and invite links | `http://localhost:5173` |
 | `COOKIE_SECURE` | Set `true` behind HTTPS in production | `false` in dev, `true` in prod |
-| `VITE_API_BASE_URL` | Optional API origin override for frontend builds | Empty (uses Vite `/api` proxy) |
+| `COOKIE_SAMESITE` | Session and CSRF cookie `SameSite` policy (`lax`, `strict`, `none`) | `lax` |
+| `TRUST_PROXY` | Reverse-proxy hop count for Express `trust proxy` | `0` in dev, `1` in prod |
+| `GEMINI_API_KEY` | Server-only Google Gemini API key (never exposed to `apps/web`) | Unset |
+| `GEMINI_MODEL` | Gemini model ID for Canvas Assistant | `gemini-3.5-flash-lite` |
+| `VITE_API_BASE_URL` | Optional API/WS origin override for split frontend builds | Empty (uses Vite proxy) |
 
 ## Verification Commands
 
@@ -94,8 +92,12 @@ npm test            # Backend MongoDB integration tests + Frontend unit tests
 - [PRD](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Frontend Design System & Unslop Workflow](docs/FRONTEND_DESIGN_SYSTEM.md)
-- [Collaboration Architecture (Day 2–4 Plan)](docs/COLLABORATION_ARCHITECTURE.md)
+- [Collaboration & Persistence Architecture](docs/COLLABORATION_ARCHITECTURE.md)
 - [Security Architecture](docs/SECURITY.md)
 - [API Reference](docs/API.md)
-- [Day 1 Completion Report](docs/DAY_1_COMPLETION.md)
+- [Production Deployment Guide](docs/PRODUCTION_DEPLOYMENT.md)
+- [Release Checklist](docs/RELEASE_CHECKLIST.md)
+- [Final MVP Demo Script](docs/DEMO_SCRIPT.md)
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md)
+- [Day 1](docs/DAY_1_COMPLETION.md) · [Day 2](docs/DAY_2_COMPLETION.md) · [Day 3](docs/DAY_3_COMPLETION.md) · [Day 4](docs/DAY_4_COMPLETION.md) · [Day 5](docs/DAY_5_COMPLETION.md) · [Day 6](docs/DAY_6_COMPLETION.md) · [Day 7](docs/DAY_7_COMPLETION.md)
 - [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md)

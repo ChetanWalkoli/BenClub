@@ -15,6 +15,9 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     MONGODB_URI: z.string().trim().min(1).default('mongodb://127.0.0.1:27017/benclub'),
+    MONGODB_MAX_POOL_SIZE: z.coerce.number().int().min(2).max(200).default(20),
+    MONGODB_SERVER_SELECTION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
+    MONGODB_SOCKET_TIMEOUT_MS: z.coerce.number().int().min(5000).max(120000).default(45000),
     SESSION_SECRET: z
       .string()
       .min(16, 'SESSION_SECRET must be at least 16 characters')
@@ -24,8 +27,10 @@ const envSchema = z
       .enum(['true', 'false'])
       .optional()
       .transform((val) => (val === undefined ? undefined : val === 'true')),
+    COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).optional(),
     GEMINI_API_KEY: z.string().trim().optional().default(''),
-    GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
     AI_ENABLED: z
       .enum(['true', 'false'])
       .optional()
@@ -59,6 +64,23 @@ const envSchema = z
           path: ['WEB_ORIGIN'],
           message: 'WEB_ORIGIN is required in production',
         });
+      } else if (
+        data.WEB_ORIGIN.includes('localhost') ||
+        data.WEB_ORIGIN.includes('127.0.0.1')
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['WEB_ORIGIN'],
+          message: 'WEB_ORIGIN must not point to localhost in production',
+        });
+      }
+
+      if (data.COOKIE_SAMESITE === 'none' && data.COOKIE_SECURE === false) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['COOKIE_SECURE'],
+          message: 'COOKIE_SECURE must be true when COOKIE_SAMESITE is none',
+        });
       }
     }
   });
@@ -72,7 +94,10 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration: ${details}`);
 }
 
+const resolvedCookieSecure = parsed.data.COOKIE_SECURE ?? parsed.data.NODE_ENV === 'production';
+
 export const env = {
   ...parsed.data,
-  COOKIE_SECURE: parsed.data.COOKIE_SECURE ?? parsed.data.NODE_ENV === 'production',
+  COOKIE_SECURE: resolvedCookieSecure,
+  TRUST_PROXY: parsed.data.TRUST_PROXY ?? (parsed.data.NODE_ENV === 'production' ? 1 : 0),
 };

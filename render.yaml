@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: benclub-api
+    runtime: node
+    plan: starter
+    region: oregon
+    # Single persistent instance required for in-memory Yjs room coordination & MongoRoomPersistence
+    numInstances: 1
+    buildCommand: npm ci && npm run build --workspace=@benclub/api
+    startCommand: npm run start --workspace=@benclub/api
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: TRUST_PROXY
+        value: 1
+      - key: COOKIE_SECURE
+        value: "true"
+      # Change to "none" if frontend is on *.vercel.app and API is on *.onrender.com
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: AI_ENABLED
+        value: "true"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

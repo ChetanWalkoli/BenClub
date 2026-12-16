@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { env } from '../../config/env.js';
+import { logger } from '../../utils/logger.js';
 import {
   AIConfigurationError,
   AIDisabledError,
@@ -88,6 +89,16 @@ function classifyProviderError(err: unknown): Error {
     );
   }
 
+  if (
+    status === 404 ||
+    lower.includes('no longer available') ||
+    lower.includes('model not found')
+  ) {
+    return new AIConfigurationError(
+      'The configured Gemini model is unavailable. Update GEMINI_MODEL on the server (e.g. gemini-3.5-flash-lite).'
+    );
+  }
+
   return new AIProviderError();
 }
 
@@ -162,6 +173,19 @@ export class GeminiClient implements StructuredAIProvider {
         interactionId: interaction.id,
       };
     } catch (err) {
+      const status =
+        typeof err === 'object' && err !== null
+          ? Number(
+              (err as { status?: unknown; statusCode?: unknown }).status ??
+                (err as { statusCode?: unknown }).statusCode ??
+                0
+            )
+          : 0;
+      logger.warn('Gemini provider request error', {
+        operation: request.operation,
+        model: this.model,
+        status: status || undefined,
+      });
       throw classifyProviderError(err);
     }
   }

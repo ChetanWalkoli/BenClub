@@ -14,7 +14,7 @@ export function issueCsrfCookie(res: Response, existingToken?: string): string {
   const token = existingToken && existingToken.length >= 32 ? existingToken : generateCsrfToken();
   res.cookie(CSRF_COOKIE_NAME, token, {
     httpOnly: false,
-    sameSite: 'lax',
+    sameSite: env.COOKIE_SAMESITE,
     secure: env.COOKIE_SECURE,
     path: '/',
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days

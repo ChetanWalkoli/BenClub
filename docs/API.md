@@ -214,4 +214,17 @@ Performs CRDT-safe collaborative restoration serialized per room:
 - Verifies optional `expectedRevision` (`409 SNAPSHOT_STALE_REVISION` if concurrent edits occurred).
 - Saves an automatic safety backup snapshot before mutating the canvas.
 - Generates forward Yjs diff mutations inside a single transaction on the live room `Y.Doc` (broadcasting to all connected WebSocket clients) and flushes to MongoDB before returning `200 OK`.
+  5. For active rooms, `CollaborationRoom.handleDocUpdate` immediately broadcasts the binary Yjs update to all connected clients and persists it through `MongoRoomPersistence`; for inactive rooms, the generated update is persisted directly and flushed to MongoDB before returning `200 OK`.
 - Never deletes historical snapshots and never modifies comments or workspace members.
+
+---
+
+## Operational Health & Readiness (Day 7)
+
+All API responses include an `X-Request-Id` correlation header.
+
+### `GET /api/health`
+Liveness check returning `{ status: 'ok', timestamp, uptimeSeconds, environment, database }`. Never leaks connection strings or secrets.
+
+### `GET /api/ready`
+Readiness check verifying MongoDB connectivity and exposing safe collaboration/persistence telemetry `{ status: 'ready' | 'not_ready', timestamp, database, collaboration: { activeRooms, activeConnections }, persistence: { trackedRooms, pendingWrites, bufferedUpdates, errorRooms } }`. Returns `200` when MongoDB is connected and `503` otherwise.

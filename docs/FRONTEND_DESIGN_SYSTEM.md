@@ -88,3 +88,8 @@ Both themes are first-class and controlled via `data-theme="light" | "dark"` on 
 ## 6. Mandatory Unslop Workflow
 
 Every future frontend modification in Benclub MUST follow `AGENTS.md`: invoke the installed Unslop skill (`.agents/skills/unslop/SKILL.md`), preserve these tokens and direction, apply the 9 design passes, and inspect the rendered output in light mode, dark mode, and mobile viewports.
+
+## 7. Day 7 Visual, Accessibility & Responsive Verification
+
+- Rendered and visually audited in headless Chromium across desktop (`1440×900`) and mobile (`390×844`) viewports in both Archival Paper Neutral (`data-theme="light"`) and Quiet Graphite (`data-theme="dark"`).
+- Verified semantic `<header>` and `<main>` landmarks, `0` unlabeled interactive buttons, `<meta name="referrer" content="no-referrer" />`, `0` console/runtime errors, and `0 px` horizontal overflow on mobile.

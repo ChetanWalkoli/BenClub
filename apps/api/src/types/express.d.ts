@@ -10,6 +10,7 @@ declare module 'express-session' {
 declare global {
   namespace Express {
     interface Request {
+      requestId?: string;
       currentUser?: SafeUser;
       workspaceMembership?: {
         workspaceId: string;

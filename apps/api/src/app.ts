@@ -8,6 +8,7 @@ import { getDatabaseHealth } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import type { CreateAIRateLimiterOptions } from './middleware/rate-limit.js';
+import { requestCorrelation } from './middleware/request-id.js';
 import { createAIRouter } from './modules/ai/ai.routes.js';
 import { CanvasContextService } from './modules/ai/canvas-context.service.js';
 import type { StructuredAIProvider } from './modules/ai/gemini.client.js';
@@ -29,6 +30,16 @@ export interface CreateAppOptions {
   canvasContextService?: CanvasContextService;
   snapshotService?: SnapshotService;
   onMemberRemoved?: (roomId: string, userId: string) => void;
+  getOperationalHealth?: () => {
+    activeRooms: number;
+    activeConnections: number;
+    persistence: {
+      trackedRooms: number;
+      pendingWrites: number;
+      bufferedUpdates: number;
+      errorRooms: number;
+    };
+  };
   aiProvider?: StructuredAIProvider;
   aiRateLimitOptions?: CreateAIRateLimiterOptions;
   aiMaxPromptLength?: number;
@@ -42,13 +53,44 @@ export interface ServerAppContext {
 export function createServerApp(options: CreateAppOptions = {}): ServerAppContext {
   const app = express();
 
-  if (env.NODE_ENV === 'production') {
-    app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  if (env.TRUST_PROXY > 0) {
+    app.set('trust proxy', env.TRUST_PROXY);
   }
 
+  const webOriginObj = (() => {
+    try {
+      return new URL(env.WEB_ORIGIN);
+    } catch {
+      return null;
+    }
+  })();
+
+  const connectSrcDirectives = ["'self'", 'ws:', 'wss:'];
+  if (webOriginObj) {
+    connectSrcDirectives.push(webOriginObj.origin);
+    const wsScheme = webOriginObj.protocol === 'https:' ? 'wss:' : 'ws:';
+    connectSrcDirectives.push(`${wsScheme}//${webOriginObj.host}`);
+  }
+
+  app.use(requestCorrelation);
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'same-site' },
+      referrerPolicy: { policy: 'no-referrer' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          fontSrc: ["'self'", 'data:'],
+          connectSrc: connectSrcDirectives,
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: env.COOKIE_SECURE ? [] : null,
+        },
+      },
     })
   );
 
@@ -82,7 +124,7 @@ export function createServerApp(options: CreateAppOptions = {}): ServerAppContex
     store: sessionStore,
     cookie: {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: env.COOKIE_SAMESITE,
       secure: env.COOKIE_SECURE,
       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
       path: '/',
@@ -98,10 +140,43 @@ export function createServerApp(options: CreateAppOptions = {}): ServerAppContex
       {
         status: 'ok',
         database: getDatabaseHealth(),
+        uptimeSeconds: Math.floor(process.uptime()),
         timestamp: new Date().toISOString(),
       },
       'Service healthy'
     );
+  });
+
+  app.get('/api/ready', (_req, res) => {
+    const database = getDatabaseHealth();
+    const operational = options.getOperationalHealth?.();
+    const isReady = database === 'connected';
+
+    res.status(isReady ? 200 : 503).json({
+      success: isReady,
+      message: isReady ? 'Service ready' : 'Service unavailable',
+      data: {
+        status: isReady ? 'ready' : 'not_ready',
+        database,
+        uptimeSeconds: Math.floor(process.uptime()),
+        collaboration: operational
+          ? {
+              activeRooms: operational.activeRooms,
+              activeConnections: operational.activeConnections,
+            }
+          : {
+              activeRooms: 0,
+              activeConnections: 0,
+            },
+        persistence: operational?.persistence ?? {
+          trackedRooms: 0,
+          pendingWrites: 0,
+          bufferedUpdates: 0,
+          errorRooms: 0,
+        },
+        timestamp: new Date().toISOString(),
+      },
+    });
   });
 
   const canvasContextService = options.canvasContextService ?? new CanvasContextService();

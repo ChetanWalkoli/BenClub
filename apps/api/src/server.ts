@@ -43,6 +43,11 @@ async function startServer(): Promise<void> {
     onMemberRemoved: (roomId, userId) => {
       collaborationRef?.disconnectUserFromRoom(roomId, userId);
     },
+    getOperationalHealth: () => ({
+      activeRooms: collaborationRef?.getActiveRoomCount() ?? 0,
+      activeConnections: collaborationRef?.getTotalClientCount() ?? 0,
+      persistence: persistence.getHealthSummary(),
+    }),
   });
   const httpServer = http.createServer(app);
 

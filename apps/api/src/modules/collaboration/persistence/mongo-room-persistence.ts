@@ -94,6 +94,26 @@ export class MongoRoomPersistence implements RoomPersistenceHook {
     };
   }
 
+  public getHealthSummary(): {
+    trackedRooms: number;
+    pendingWrites: number;
+    bufferedUpdates: number;
+    errorRooms: number;
+  } {
+    let errorRooms = 0;
+    for (const runtime of this.roomStates.values()) {
+      if (runtime.state === 'error') {
+        errorRooms += 1;
+      }
+    }
+    return {
+      trackedRooms: this.roomStates.size,
+      pendingWrites: this.queue.getTotalPendingCount(),
+      bufferedUpdates: this.queue.getTotalBufferedCount(),
+      errorRooms,
+    };
+  }
+
   public async loadDocument(roomId: string, doc: Y.Doc): Promise<void> {
     const workspace = await Workspace.findOne({ collaborationRoomId: roomId })
       .select('_id')

@@ -10,7 +10,7 @@ export function notFoundHandler(_req: Request, res: Response): void {
   });
 }
 
-export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
@@ -49,6 +49,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
 
   logger.error('Unhandled API error', {
+    requestId: req.requestId,
     message: err instanceof Error ? err.message : String(err),
   });
 

@@ -172,6 +172,13 @@ export function attachCollaborationServer(
 
   return {
     getActiveRoomCount: () => rooms.size,
+    getTotalClientCount: () => {
+      let total = 0;
+      for (const room of rooms.values()) {
+        total += room.clientCount;
+      }
+      return total;
+    },
     getRoomClientCount: (roomId: string) => rooms.get(roomId)?.clientCount ?? 0,
     getActiveRoomDoc: (roomId: string) => {
       const room = rooms.get(roomId);

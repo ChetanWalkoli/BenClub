@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { logger } from '../utils/logger.js';
+import { env } from './env.js';
 
 export async function connectDatabase(uri: string): Promise<typeof mongoose> {
   mongoose.set('strictQuery', true);
@@ -13,7 +14,9 @@ export async function connectDatabase(uri: string): Promise<typeof mongoose> {
   });
 
   await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 10000,
+    maxPoolSize: env.MONGODB_MAX_POOL_SIZE,
+    serverSelectionTimeoutMS: env.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
+    socketTimeoutMS: env.MONGODB_SOCKET_TIMEOUT_MS,
   });
 
   logger.info('Connected to MongoDB');
