@@ -2,18 +2,24 @@ import http from 'node:http';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { createServerApp } from './app.js';
+import { CanvasDocument } from './models/canvas-document.model.js';
+import { CanvasDocumentUpdate } from './models/canvas-document-update.model.js';
 import { attachCollaborationServer } from './modules/collaboration/collaboration.server.js';
+import { MongoRoomPersistence } from './modules/collaboration/persistence/mongo-room-persistence.js';
 import { logger } from './utils/logger.js';
 
 async function startServer(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
+  await Promise.all([CanvasDocument.syncIndexes(), CanvasDocumentUpdate.syncIndexes()]);
 
   const { app, sessionMiddleware } = createServerApp();
   const httpServer = http.createServer(app);
+  const persistence = new MongoRoomPersistence();
 
   const collaboration = attachCollaborationServer(httpServer, {
     sessionMiddleware,
     allowedOrigin: env.WEB_ORIGIN,
+    persistence,
   });
 
   httpServer.listen(env.PORT, () => {

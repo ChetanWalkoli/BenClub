@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import type { WorkspaceRole } from '../../models/workspace-member.model.js';
+import type { PersistenceStatusEvent } from './persistence/persistence.types.js';
 
 export interface AuthenticatedCollaborator {
   id: string;
@@ -16,15 +17,15 @@ export interface AuthorizedUpgradeContext {
 }
 
 /**
- * Day 4 persistence integration contract.
- * Day 3 runs with an in-memory no-op implementation; Day 4 will supply a
- * MongoDB binary Yjs update store implementing this interface without
- * modifying the WebSocket upgrade or room sync machinery.
+ * Persistence contract invoked by `CollaborationRoom` across its lifecycle.
+ * Day 4 implements this via `MongoRoomPersistence` (MongoDB binary snapshots + update log).
  */
 export interface RoomPersistenceHook {
   loadDocument(roomId: string, doc: Y.Doc): Promise<void>;
-  onDocumentUpdate(roomId: string, update: Uint8Array, doc: Y.Doc): void;
+  onDocumentUpdate(roomId: string, update: Uint8Array, doc: Y.Doc, origin?: unknown): void;
   unloadDocument(roomId: string, doc: Y.Doc): Promise<void>;
+  onStatusChange?: (listener: (event: PersistenceStatusEvent) => void) => () => void;
+  getRoomStatus?: (roomId: string) => PersistenceStatusEvent;
 }
 
 export interface CollaborationServerHandle {

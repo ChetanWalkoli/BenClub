@@ -1,13 +1,13 @@
 # Benclub Collaboration Architecture
 
-Day 3 implements real-time CRDT synchronization over authenticated WebSockets using Yjs, while keeping Day 4 offline refresh persistence (`y-indexeddb`) and MongoDB binary CRDT persistence cleanly decoupled behind explicit hooks.
+Day 4 completes both offline-first browser persistence (`y-indexeddb`) and durable server-side MongoDB binary Yjs persistence (`CanvasDocument` compacted snapshots + `CanvasDocumentUpdate` append-only update log) on top of the Day 3 collaboration engine.
 
 ## 1. Separation of Concerns
 
 | Concern | Source of Truth | Transport |
 |---|---|---|
 | Users, sessions, workspaces, membership roles, future invitations/comments/snapshots | MongoDB via Express REST API | HTTPS REST (`/api/*`) |
-| Shared canvas nodes, edges, and board metadata | Yjs CRDT (`Y.Doc`) — in-memory active rooms on Day 3; durable MongoDB binary store + `y-indexeddb` on Day 4 | Authenticated WebSocket (`/collaboration/:roomId`) |
+| Shared canvas nodes, edges, and board metadata | Yjs CRDT (`Y.Doc`) persisted locally in IndexedDB (`benclub:doc:<roomId>`) and durably in MongoDB (`CanvasDocument` + `CanvasDocumentUpdate` binary buffers) | Authenticated WebSocket (`/collaboration/:roomId`) + `y-indexeddb` |
 | Ephemeral cursors, selections, online collaborator list | Yjs Awareness API (server-sanitized collaborator identity) | Ephemeral WebSocket frames (never persisted) |
 | Local UI state (active tool, own selection, editing node ID, zoom) | Zustand `useCanvasUiStore` | Client-only transient state |
 
@@ -20,7 +20,7 @@ ws_<uuid-v4>
 ```
 
 - **WebSocket room path (implemented Day 3):** `/collaboration/<collaborationRoomId>` (Vite dev proxy forwards `/collaboration` with `ws: true` so `benclub.sid` cookies stay same-origin).
-- **IndexedDB local database key (planned Day 4):** `benclub:doc:<collaborationRoomId>`.
+- **IndexedDB local database key (implemented Day 4):** `benclub:doc:<collaborationRoomId>`.
 
 ## 3. Shared `Y.Doc` Structure (Implemented Day 3)
 
@@ -55,8 +55,22 @@ Integrated into the existing Express HTTP server (`apps/api/src/modules/collabor
 3. `awareness-sanitizer.ts` decodes every incoming `y-protocols/awareness` update, prevents `clientID` hijacking across sockets, sanitizes `cursor` and `selectedNodeIds`, and **forcibly overwrites `user` with the socket's MongoDB-authenticated `{ id, name, role, color }`** so clients cannot impersonate other collaborators.
 4. `collaboration.room.ts` manages `y-protocols/sync` and `y-protocols/awareness` with 30s ping/pong heartbeats and immediate awareness removal on socket close.
 
-## 6. Temporary Day 3 Persistence Boundary & Day 4 Integration Hook
+## 6. Dual Persistence Architecture (Implemented Day 4)
 
-- **Day 3 boundary:** Active rooms live in server memory (with a 5-minute empty-room grace period). Reconnection while the browser tab stays open converges all in-memory edits, but browser refresh offline persistence (`y-indexeddb`) and server-restart durability (MongoDB binary updates) are **not yet implemented** and ship on Day 4.
-- **Day 2 local draft migration:** Once `WebsocketProvider` reaches `synced === true`, `YjsCollaborationProvider` checks for a legacy `benclub:day2-draft:<roomId>` snapshot. If the shared room is empty, it shows an explicit `DraftMigrationBanner` (`Import to board` / dismiss) backed by `importSnapshotIfEmpty()`, which is idempotent and never overwrites existing collaborative content.
-- **Day 4 persistence hook:** `CollaborationRoom` and `attachCollaborationServer` already accept a `RoomPersistenceHook` (`loadDocument`, `onDocumentUpdate`, `unloadDocument`) for Day 4 MongoDB binary update storage + compaction, and `YjsCanvasAdapter` exposes `encodeStateAsUpdate()`.
+### Layer A — Browser Persistence (`y-indexeddb`)
+- `YjsCollaborationProvider` initializes `new IndexeddbPersistence('benclub:doc:' + roomId, doc)` and awaits `whenSynced` (with a bounded fallback timeout and graceful error degradation) **before** connecting `WebsocketProvider`, ensuring locally persisted edits restore prior to network sync.
+- Browser `online` / `offline` listeners transition status accurately between `Offline · Local` and `Reconnecting` / `Synced`.
+- **Offline limitation:** IndexedDB persists workspace Yjs documents across refreshes and disconnects, but a cold-start launch with zero network connectivity still requires the frontend application bundle to be cached (e.g., via a future PWA service worker).
+
+### Layer B — Durable MongoDB Persistence (`MongoRoomPersistence`)
+- **Models (`apps/api/src/models/`):**
+  - `CanvasDocument`: stores compacted `snapshotState` (`Buffer`), `stateVector` (`Buffer`), `snapshotVersion`, `workspaceId` (unique), `roomId` (unique), and `lastPersistedAt`.
+  - `CanvasDocumentUpdate`: append-only binary update log storing `workspaceId`, `roomId`, SHA-256 `updateId` (unique per `roomId` for idempotency), `updateData` (`Buffer`), and `createdAt`.
+- **Deduplicated Room Initialization:** `CollaborationRoom.ensureLoaded()` shares a single restoration promise across concurrent joiners, applies the latest snapshot plus ordered incremental updates using `PERSISTENCE_LOAD_ORIGIN`, and attaches `doc.on('update')` observers only after restoration completes. If MongoDB recovery fails, the room is destroyed and the WebSocket upgrade is rejected with `503 Service Unavailable` so an empty room can never overwrite stored data.
+- **Serialized Queue & Retry (`RoomPersistenceQueue`):** Writes and compactions are serialized per room (independent rooms do not block each other), coalesce buffered updates via `Y.mergeUpdates` if queue depth exceeds `200`, and retry transient database errors with exponential backoff (default 3 retries).
+- **Safe Snapshot Compaction (`document-compactor.ts`):** Captures the exact `_id`s of fetched updates (`coveredIds`), reconstructs a fresh `Y.Doc`, persists the replacement snapshot to `CanvasDocument` **first**, and only after durability is confirmed deletes `{ roomId, _id: { $in: coveredIds } }`. Concurrent updates arriving during compaction are preserved; compaction failure leaves all update logs intact.
+- **Honest Durability Confirmation:** Clients opt into message type `4` (`MESSAGE_PERSISTENCE`) over the existing WebSocket so the server pushes real `saving` / `saved` / `error` transitions directly from `MongoRoomPersistence`. The UI never displays `Saved to server` based solely on `provider.synced`.
+- **Single-Writer MVP Limitation:** Per-room in-process serialization assumes a single Node.js collaboration backend writer in the 7-day MVP. Horizontal multi-instance deployment requires distributed room ownership / locking (e.g., Redis pub-sub or sticky room routing + optimistic version guards).
+
+### Day 5 AI Integration Preparation
+- Day 5 AI endpoints can load an authoritative normalized canvas JSON view on the backend by either reading an active `CollaborationRoom.doc` or reconstructing a read-only `Y.Doc` through `MongoRoomPersistence.loadDocument(roomId, tempDoc)` and serializing its `nodes` and `edges` maps — guaranteeing AI context reflects persisted and live collaborative state without exposing raw binary Yjs internals to the LLM.

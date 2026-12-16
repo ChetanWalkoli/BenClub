@@ -41,6 +41,20 @@
   background-color: var(--color-danger);
 }
 
+.statusLabelFull {
+  @include below($bp-sm) {
+    display: none;
+  }
+}
+
+.statusLabelShort {
+  display: none;
+
+  @include below($bp-sm) {
+    display: inline;
+  }
+}
+
 .collaborators {
   display: inline-flex;
   align-items: center;

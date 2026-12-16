@@ -1,6 +1,7 @@
 import type { WorkspaceRole } from '../../../types/api';
 
 export type CollaborationConnectionStatus =
+  | 'loading-local'
   | 'connecting'
   | 'connected'
   | 'synchronizing'
@@ -8,6 +9,10 @@ export type CollaborationConnectionStatus =
   | 'reconnecting'
   | 'disconnected'
   | 'error';
+
+export type LocalPersistenceStatus = 'loading' | 'ready' | 'unavailable' | 'error';
+
+export type ServerPersistenceStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 export interface CollaboratorUser {
   id: string;

@@ -12,10 +12,10 @@ BenClub/
       src/
         config/             # Zod env validation and MongoDB connection
         middleware/         # Auth, RBAC authorization, CSRF, Zod validation, rate-limit, error handler
-        models/             # User, Workspace, WorkspaceMember Mongoose models
+        models/             # User, Workspace, WorkspaceMember, CanvasDocument, CanvasDocumentUpdate
         modules/
           auth/             # Controller, service, routes, validation
-          collaboration/    # Authenticated Yjs WebSocket server, rooms, awareness sanitizer
+          collaboration/    # Authenticated Yjs WebSocket server, rooms, awareness sanitizer, MongoDB persistence
           workspaces/       # Controller, service, routes, validation
         types/              # Express request/session type augmentations
         utils/              # AppError hierarchy, response helpers, safe logger
@@ -43,7 +43,7 @@ BenClub/
 
 ## 2. Frontend Architecture (`apps/web`)
 
-- **Framework:** React 19, TypeScript, Vite 6, React Router 7, `@xyflow/react` 13, `yjs` 13, `y-websocket` 3.
+- **Framework:** React 19, TypeScript, Vite 6, React Router 7, `@xyflow/react` 13, `yjs` 13, `y-websocket` 3, `y-indexeddb` 9.
 - **Styling:** SCSS Modules (`sass-embedded`) with semantic CSS custom properties for light and dark themes. No Tailwind CSS or overlapping CSS frameworks.
 - **State:** Zustand stores for session identity (`useAuthStore`), theme preference (`useThemeStore`), and transient canvas UI state (`useCanvasUiStore`). Shared canvas document state (nodes and edges) is backed by `YjsCanvasAdapter` (`Y.Doc` + `WebsocketProvider`) implementing `CanvasStateAdapter`.
 - **Validation:** Zod schemas mirror backend validation rules for immediate client-side feedback.
@@ -57,5 +57,7 @@ BenClub/
   - `users`: unique index on normalized `email`
   - `workspaces`: indexes on `ownerId`, `updatedAt`, and unique `collaborationRoomId`
   - `workspacemembers`: unique compound index on `{ workspaceId: 1, userId: 1 }` and index on `{ userId: 1, joinedAt: -1 }`
+  - `canvasdocuments`: unique indexes on `workspaceId` and `roomId` storing binary compacted Yjs snapshots (`Buffer`)
+  - `canvasdocumentupdates`: unique compound index `{ roomId: 1, updateId: 1 }` (SHA-256 idempotency) and `{ roomId: 1, _id: 1 }` for ordered recovery and compaction
 - **Consistency:** Workspace + owner membership creation attempts a MongoDB transaction when running on a replica set and safely falls back to sequential creation with compensating workspace rollback on standalone local MongoDB instances.
 - **Sessions:** `express-session` backed by `connect-mongo` (`sessions` collection in MongoDB) using an HTTP-only `benclub.sid` cookie.

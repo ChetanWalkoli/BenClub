@@ -88,4 +88,5 @@ Binary Yjs synchronization (`y-protocols/sync`) and server-verified presence (`y
 - **Room parameter:** Workspace's immutable `collaborationRoomId` (`ws_<uuid>`).
 - **Authentication:** Reuses the HTTP-only `benclub.sid` session cookie and validates `Origin` against `WEB_ORIGIN`.
 - **Authorization:** Requires active `WorkspaceMember` (`owner` or `editor`) for the workspace owning `:roomId`.
-- **Rejection responses (prior to upgrade):** `400 Bad Request` (invalid room path), `401 Unauthorized` (missing/expired session), `403 Forbidden` (invalid origin, unknown room, or non-member), `429 Too Many Requests` (connection limit exceeded).
+- **Rejection responses (prior to upgrade):** `400 Bad Request` (invalid room path), `401 Unauthorized` (missing/expired session), `403 Forbidden` (invalid origin, unknown room, or non-member), `429 Too Many Requests` (connection limit exceeded), `503 Service Unavailable` (MongoDB persistence recovery failed).
+- **Opt-in Persistence Status Channel (Day 4):** Authenticated clients may send binary message type `4` (`[4]`) to subscribe to real-time MongoDB durability frames (`{ state: 'idle' | 'saving' | 'saved' | 'error', lastPersistedAt, pendingCount, errorMessage? }`). Standard `y-websocket` clients that do not opt in receive only `y-protocols/sync` (`0`) and `y-protocols/awareness` (`1`) frames.

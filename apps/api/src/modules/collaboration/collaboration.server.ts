@@ -133,11 +133,16 @@ export function attachCollaborationServer(
     try {
       await room.ensureLoaded();
     } catch (err) {
-      logger.error('Failed to load collaboration room', {
+      // Never admit clients to a failed/empty room that could replace persisted state
+      if (rooms.get(roomId) === room) {
+        rooms.delete(roomId);
+      }
+      await room.destroy({ skipUnload: true });
+      logger.error('Failed to restore persisted collaboration room', {
         roomId,
         error: err instanceof Error ? err.message : String(err),
       });
-      rejectUpgrade(socket, 500, 'Internal Server Error');
+      rejectUpgrade(socket, 503, 'Service Unavailable');
       return;
     }
 

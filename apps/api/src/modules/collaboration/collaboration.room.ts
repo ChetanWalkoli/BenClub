@@ -7,15 +7,19 @@ import { WebSocket } from 'ws';
 import { logger } from '../../utils/logger.js';
 import { sanitizeAwarenessUpdate } from './awareness-sanitizer.js';
 import type { AuthenticatedCollaborator, RoomPersistenceHook } from './collaboration.types.js';
+import { PERSISTENCE_LOAD_ORIGIN } from './persistence/mongo-room-persistence.js';
+import type { PersistenceStatusEvent } from './persistence/persistence.types.js';
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
+const MESSAGE_PERSISTENCE = 4;
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
 interface ConnectionEntry {
   ws: WebSocket;
   collaborator: AuthenticatedCollaborator;
   controlledClientIds: Set<number>;
+  subscribedToPersistence: boolean;
   isAlive: boolean;
 }
 
@@ -28,7 +32,10 @@ export class CollaborationRoom {
   private readonly persistence?: RoomPersistenceHook;
   private readonly onEmpty?: (roomId: string) => void;
   private readonly heartbeatTimer: ReturnType<typeof setInterval>;
+  private readonly unsubscribePersistenceStatus?: () => void;
+
   private loadPromise: Promise<void> | null = null;
+  private loaded = false;
   private destroyed = false;
 
   constructor(
@@ -42,8 +49,15 @@ export class CollaborationRoom {
     this.persistence = options.persistence;
     this.onEmpty = options.onEmpty;
 
-    this.doc.on('update', this.handleDocUpdate);
     this.awareness.on('update', this.handleAwarenessUpdate);
+
+    if (this.persistence?.onStatusChange) {
+      this.unsubscribePersistenceStatus = this.persistence.onStatusChange((event) => {
+        if (event.roomId === this.roomId) {
+          this.broadcastPersistenceStatus(event);
+        }
+      });
+    }
 
     this.heartbeatTimer = setInterval(() => {
       for (const entry of this.connections.values()) {
@@ -61,11 +75,25 @@ export class CollaborationRoom {
     this.heartbeatTimer.unref();
   }
 
+  /**
+   * Deduplicated room restoration. Concurrent joiners share the same promise and no client
+   * can synchronize until MongoDB restoration succeeds and observers are attached.
+   */
   public async ensureLoaded(): Promise<void> {
-    if (!this.persistence) return;
+    if (this.loaded) return;
+
     if (!this.loadPromise) {
-      this.loadPromise = this.persistence.loadDocument(this.roomId, this.doc);
+      this.loadPromise = (async () => {
+        if (this.persistence) {
+          await this.persistence.loadDocument(this.roomId, this.doc);
+        }
+        if (!this.destroyed) {
+          this.doc.on('update', this.handleDocUpdate);
+          this.loaded = true;
+        }
+      })();
     }
+
     await this.loadPromise;
   }
 
@@ -74,8 +102,8 @@ export class CollaborationRoom {
   }
 
   public addConnection(ws: WebSocket, collaborator: AuthenticatedCollaborator): void {
-    if (this.destroyed) {
-      ws.close(1011, 'Room closed');
+    if (this.destroyed || !this.loaded) {
+      ws.close(1011, 'Room unavailable');
       return;
     }
 
@@ -83,6 +111,7 @@ export class CollaborationRoom {
       ws,
       collaborator,
       controlledClientIds: new Set<number>(),
+      subscribedToPersistence: false,
       isAlive: true,
     };
     this.connections.set(ws, entry);
@@ -107,7 +136,7 @@ export class CollaborationRoom {
       this.removeConnection(ws);
     });
 
-    // Send Sync Step 1 (our state vector so client sends us missing updates)
+    // Send Sync Step 1 (our restored state vector so client sends only missing updates)
     const syncEncoder = encoding.createEncoder();
     encoding.writeVarUint(syncEncoder, MESSAGE_SYNC);
     syncProtocol.writeSyncStep1(syncEncoder, this.doc);
@@ -149,10 +178,11 @@ export class CollaborationRoom {
     }
   }
 
-  public async destroy(): Promise<void> {
+  public async destroy(options: { skipUnload?: boolean } = {}): Promise<void> {
     if (this.destroyed) return;
     this.destroyed = true;
     clearInterval(this.heartbeatTimer);
+    this.unsubscribePersistenceStatus?.();
 
     for (const entry of Array.from(this.connections.values())) {
       try {
@@ -166,7 +196,7 @@ export class CollaborationRoom {
     this.doc.off('update', this.handleDocUpdate);
     this.awareness.off('update', this.handleAwarenessUpdate);
 
-    if (this.persistence) {
+    if (this.persistence && this.loaded && !options.skipUnload) {
       await this.persistence.unloadDocument(this.roomId, this.doc);
     }
 
@@ -209,6 +239,15 @@ export class CollaborationRoom {
         if (sanitized) {
           awarenessProtocol.applyAwarenessUpdate(this.awareness, sanitized, entry.ws);
         }
+        return;
+      }
+
+      // Opt-in persistence status channel so standard y-websocket clients never see unknown frames
+      if (messageType === MESSAGE_PERSISTENCE) {
+        entry.subscribedToPersistence = true;
+        if (this.persistence?.getRoomStatus) {
+          this.sendPersistenceStatus(entry.ws, this.persistence.getRoomStatus(this.roomId));
+        }
       }
     } catch (err) {
       logger.warn('Malformed collaboration message rejected', {
@@ -219,7 +258,9 @@ export class CollaborationRoom {
   }
 
   private readonly handleDocUpdate = (update: Uint8Array, origin: unknown): void => {
-    this.persistence?.onDocumentUpdate(this.roomId, update, this.doc);
+    if (origin !== PERSISTENCE_LOAD_ORIGIN) {
+      this.persistence?.onDocumentUpdate(this.roomId, update, this.doc, origin);
+    }
 
     const encoder = encoding.createEncoder();
     encoding.writeVarUint(encoder, MESSAGE_SYNC);
@@ -248,14 +289,31 @@ export class CollaborationRoom {
     );
     const message = encoding.toUint8Array(encoder);
 
-    // Broadcast to all clients (including origin so the sender receives server-verified user metadata!)
     for (const entry of this.connections.values()) {
-      if (entry.ws === origin && changes.removed.length > 0 && changes.added.length === 0 && changes.updated.length === 0) {
+      if (
+        entry.ws === origin &&
+        changes.removed.length > 0 &&
+        changes.added.length === 0 &&
+        changes.updated.length === 0
+      ) {
         continue;
       }
       this.sendBinary(entry.ws, message);
     }
   };
+
+  private broadcastPersistenceStatus(event: PersistenceStatusEvent): void {
+    const message = encodePersistenceStatusFrame(event);
+    for (const entry of this.connections.values()) {
+      if (entry.subscribedToPersistence) {
+        this.sendBinary(entry.ws, message);
+      }
+    }
+  }
+
+  private sendPersistenceStatus(ws: WebSocket, event: PersistenceStatusEvent): void {
+    this.sendBinary(ws, encodePersistenceStatusFrame(event));
+  }
 
   private sendBinary(ws: WebSocket, message: Uint8Array): void {
     if (ws.readyState !== WebSocket.OPEN) return;
@@ -265,6 +323,21 @@ export class CollaborationRoom {
       }
     });
   }
+}
+
+function encodePersistenceStatusFrame(event: PersistenceStatusEvent): Uint8Array {
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, MESSAGE_PERSISTENCE);
+  encoding.writeVarString(
+    encoder,
+    JSON.stringify({
+      state: event.state,
+      lastPersistedAt: event.lastPersistedAt,
+      pendingCount: event.pendingCount,
+      ...(event.errorMessage ? { errorMessage: event.errorMessage } : {}),
+    })
+  );
+  return encoding.toUint8Array(encoder);
 }
 
 function toUint8Array(data: Buffer | ArrayBuffer | Buffer[]): Uint8Array {

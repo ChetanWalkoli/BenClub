@@ -36,6 +36,10 @@ function CollaborativeWorkspaceContent({
   const {
     adapter,
     status,
+    localPersistenceStatus,
+    serverPersistenceStatus,
+    lastSavedAt,
+    persistenceError,
     collaborators,
     pendingDraft,
     importPendingDraft,
@@ -66,7 +70,14 @@ function CollaborativeWorkspaceContent({
         </div>
 
         <div className={styles.rightBar}>
-          <ConnectionStatus status={status} roomId={workspace.collaborationRoomId} />
+          <ConnectionStatus
+            status={status}
+            localPersistenceStatus={localPersistenceStatus}
+            serverPersistenceStatus={serverPersistenceStatus}
+            lastSavedAt={lastSavedAt}
+            persistenceError={persistenceError}
+            roomId={workspace.collaborationRoomId}
+          />
 
           <CollaboratorAvatars
             collaborators={collaborators}
@@ -77,6 +88,8 @@ function CollaborativeWorkspaceContent({
             <Button
               variant="secondary"
               size="sm"
+              className={styles.settingsButton}
+              aria-label="Workspace settings"
               icon={<Settings size={15} strokeWidth={1.5} />}
               onClick={() => setSettingsOpen(true)}
             >

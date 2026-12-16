@@ -137,6 +137,21 @@
   align-items: center;
   gap: $space-3;
   flex-shrink: 0;
+
+  @include below($bp-sm) {
+    gap: $space-2;
+  }
+}
+
+.settingsButton {
+  @include below($bp-sm) {
+    width: 32px;
+    padding: 0;
+
+    > span:last-child {
+      display: none;
+    }
+  }
 }
 
 .connectionStatus {
