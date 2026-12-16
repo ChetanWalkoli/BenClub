@@ -1,0 +1,213 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.statusPill {
+  @include tabular-nums;
+
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  height: 28px;
+  padding: 0 $space-3;
+  border-radius: $radius-md;
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+
+  @include below($bp-sm) {
+    padding: 0 $space-2;
+  }
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.dotSynced {
+  background-color: var(--color-accent);
+}
+
+.dotPending {
+  background-color: var(--color-warning);
+}
+
+.dotOffline {
+  background-color: var(--color-danger);
+}
+
+.collaborators {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+
+  @include below($bp-md) {
+    display: none;
+  }
+}
+
+.avatarStack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.avatarRing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background-color: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border-strong);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  font-size: 11px;
+  font-weight: 500;
+  user-select: none;
+
+  & + & {
+    margin-left: -4px;
+  }
+}
+
+.avatarOverflow {
+  @include tabular-nums;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -4px;
+  border-radius: 999px;
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.onlineCount {
+  @include tabular-nums;
+
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+// Remote cursors overlay inside ReactFlow
+.cursorsLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.remoteCursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 2px;
+  will-change: transform;
+  transition: transform 48ms linear;
+}
+
+.cursorLabel {
+  margin-top: 8px;
+  padding: 2px 6px;
+  border-radius: $radius-xs;
+  color: #ffffff;
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+// Remote node selection indicator
+.remoteSelectionFrame {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 1.5px dashed;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.remoteSelectionTag {
+  position: absolute;
+  top: -20px;
+  right: 0;
+  padding: 1px 6px;
+  border-radius: $radius-xs;
+  color: #ffffff;
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+// Optional Day 2 draft migration bar
+.draftBanner {
+  position: absolute;
+  left: 50%;
+  bottom: $space-4;
+  transform: translateX(-50%);
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-2 $space-3;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-md);
+
+  @include below($bp-md) {
+    bottom: 112px;
+    max-width: calc(100vw - #{$space-6});
+  }
+}
+
+.draftText {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.draftActions {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.draftDismiss {
+  @include focus-ring;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: $radius-xs;
+  color: var(--color-text-muted);
+
+  &:hover {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-primary);
+  }
+}

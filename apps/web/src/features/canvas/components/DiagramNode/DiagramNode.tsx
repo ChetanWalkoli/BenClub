@@ -3,6 +3,7 @@ import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useCanvasUiStore } from '../../state/canvasStore';
 import type { DiagramNodeData } from '../../types/canvas.types';
 import { useCanvasActions } from '../Canvas/CanvasContext';
+import { RemoteSelectionIndicator } from '../../../collaboration/components/RemoteSelectionIndicator';
 import { NodeHandles } from '../CanvasNode/NodeHandles';
 import styles from '../../styles/CanvasNodes.module.scss';
 
@@ -59,6 +60,7 @@ export const DiagramNode = memo(function DiagramNode({ id, data, selected }: Nod
         onResizeStart={() => checkpoint()}
       />
       <NodeHandles />
+      <RemoteSelectionIndicator nodeId={id} />
 
       <div
         className={styles.diagram}

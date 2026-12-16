@@ -3,6 +3,7 @@ import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useCanvasUiStore } from '../../state/canvasStore';
 import type { ShapeNodeData } from '../../types/canvas.types';
 import { useCanvasActions } from '../Canvas/CanvasContext';
+import { RemoteSelectionIndicator } from '../../../collaboration/components/RemoteSelectionIndicator';
 import { NodeHandles } from '../CanvasNode/NodeHandles';
 import styles from '../../styles/CanvasNodes.module.scss';
 
@@ -53,6 +54,7 @@ export const ShapeNode = memo(function ShapeNode({ id, data, selected }: NodePro
         onResizeStart={() => checkpoint()}
       />
       <NodeHandles />
+      <RemoteSelectionIndicator nodeId={id} />
 
       <div className={`${styles.shapeBox} ${shapeClass}`}>
         {isEditing ? (

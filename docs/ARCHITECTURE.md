@@ -15,6 +15,7 @@ BenClub/
         models/             # User, Workspace, WorkspaceMember Mongoose models
         modules/
           auth/             # Controller, service, routes, validation
+          collaboration/    # Authenticated Yjs WebSocket server, rooms, awareness sanitizer
           workspaces/       # Controller, service, routes, validation
         types/              # Express request/session type augmentations
         utils/              # AppError hierarchy, response helpers, safe logger
@@ -28,6 +29,7 @@ BenClub/
         features/
           auth/             # Login, Register pages, validation, service
           canvas/           # Interactive @xyflow/react canvas engine, custom nodes, state adapter
+          collaboration/    # YjsCanvasAdapter, YjsCollaborationProvider, awareness, presence UI
           dashboard/        # Authenticated Dashboard page
           workspaces/       # Workspace page, list item, create/edit dialogs, service
         layouts/            # AuthLayout and DashboardLayout
@@ -41,11 +43,11 @@ BenClub/
 
 ## 2. Frontend Architecture (`apps/web`)
 
-- **Framework:** React 19, TypeScript, Vite 6, React Router 7, `@xyflow/react` 13.
+- **Framework:** React 19, TypeScript, Vite 6, React Router 7, `@xyflow/react` 13, `yjs` 13, `y-websocket` 3.
 - **Styling:** SCSS Modules (`sass-embedded`) with semantic CSS custom properties for light and dark themes. No Tailwind CSS or overlapping CSS frameworks.
-- **State:** Zustand stores for session identity (`useAuthStore`), theme preference (`useThemeStore`), and transient canvas UI state (`useCanvasUiStore`). Shared canvas document state (nodes and edges) is isolated behind the `CanvasStateAdapter` interface (`LocalCanvasAdapter` in Day 2; replaceable by `YjsCanvasAdapter` in Day 3).
+- **State:** Zustand stores for session identity (`useAuthStore`), theme preference (`useThemeStore`), and transient canvas UI state (`useCanvasUiStore`). Shared canvas document state (nodes and edges) is backed by `YjsCanvasAdapter` (`Y.Doc` + `WebsocketProvider`) implementing `CanvasStateAdapter`.
 - **Validation:** Zod schemas mirror backend validation rules for immediate client-side feedback.
-- **Dev Proxy:** Vite proxies `/api/*` to `http://localhost:4000`, keeping authentication and CSRF cookies strictly same-origin during local development.
+- **Dev Proxy:** Vite proxies `/api/*` and `/collaboration/*` (`ws: true`) to `http://localhost:4000`, keeping authentication, CSRF, and WebSocket session cookies strictly same-origin during local development.
 
 ## 3. Backend Architecture (`apps/api`)
 

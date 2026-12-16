@@ -1,6 +1,6 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import helmet from 'helmet';
@@ -17,7 +17,12 @@ export interface CreateAppOptions {
   useMemorySessionStore?: boolean;
 }
 
-export function createApp(options: CreateAppOptions = {}): Express {
+export interface ServerAppContext {
+  app: Express;
+  sessionMiddleware: RequestHandler;
+}
+
+export function createServerApp(options: CreateAppOptions = {}): ServerAppContext {
   const app = express();
 
   if (env.NODE_ENV === 'production') {
@@ -51,23 +56,23 @@ export function createApp(options: CreateAppOptions = {}): Express {
         autoRemove: 'native',
       });
 
-  app.use(
-    session({
-      name: SESSION_COOKIE_NAME,
-      secret: env.SESSION_SECRET,
-      resave: false,
-      saveUninitialized: false,
-      rolling: true,
-      store: sessionStore,
-      cookie: {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: env.COOKIE_SECURE,
-        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-        path: '/',
-      },
-    })
-  );
+  const sessionMiddleware = session({
+    name: SESSION_COOKIE_NAME,
+    secret: env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    rolling: true,
+    store: sessionStore,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: env.COOKIE_SECURE,
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+      path: '/',
+    },
+  });
+
+  app.use(sessionMiddleware);
 
   app.get('/api/health', (_req, res) => {
     sendSuccess(
@@ -88,5 +93,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return app;
+  return { app, sessionMiddleware };
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
+  return createServerApp(options).app;
 }

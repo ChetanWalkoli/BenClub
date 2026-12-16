@@ -289,7 +289,7 @@ describe('Benclub Day 2 — Canvas Adapter, Serialization & Workflow', () => {
     );
 
     expect(await screen.findByText('System Architecture')).toBeInTheDocument();
-    expect(screen.getByTestId('benclub-canvas')).toBeInTheDocument();
+    expect(await screen.findByTestId('benclub-canvas')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Workspaces' })).toBeInTheDocument();
 
     // Switch theme to dark and verify canvas remains mounted

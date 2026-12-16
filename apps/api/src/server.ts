@@ -1,14 +1,23 @@
+import http from 'node:http';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
-import { createApp } from './app.js';
+import { createServerApp } from './app.js';
+import { attachCollaborationServer } from './modules/collaboration/collaboration.server.js';
 import { logger } from './utils/logger.js';
 
 async function startServer(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
 
-  const app = createApp();
-  const server = app.listen(env.PORT, () => {
-    logger.info('Benclub API listening', {
+  const { app, sessionMiddleware } = createServerApp();
+  const httpServer = http.createServer(app);
+
+  const collaboration = attachCollaborationServer(httpServer, {
+    sessionMiddleware,
+    allowedOrigin: env.WEB_ORIGIN,
+  });
+
+  httpServer.listen(env.PORT, () => {
+    logger.info('Benclub API & collaboration server listening', {
       port: env.PORT,
       environment: env.NODE_ENV,
       webOrigin: env.WEB_ORIGIN,
@@ -16,8 +25,9 @@ async function startServer(): Promise<void> {
   });
 
   const shutdown = async (signal: string) => {
-    logger.info('Shutting down Benclub API', { signal });
-    server.close(async () => {
+    logger.info('Shutting down Benclub server', { signal });
+    await collaboration.close();
+    httpServer.close(async () => {
       await disconnectDatabase();
       process.exit(0);
     });
@@ -28,7 +38,7 @@ async function startServer(): Promise<void> {
 }
 
 startServer().catch((err) => {
-  logger.error('Failed to start Benclub API', {
+  logger.error('Failed to start Benclub server', {
     error: err instanceof Error ? err.message : String(err),
   });
   process.exit(1);

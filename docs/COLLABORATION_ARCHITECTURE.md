@@ -1,76 +1,62 @@
-# Benclub Collaboration Architecture (Day 2–4 Readiness)
+# Benclub Collaboration Architecture
 
-Day 1 establishes the workspace identity, server-side membership authorization, and UI shell without prematurely installing Yjs or WebSocket dependencies. This document defines the contract for Days 2–4.
+Day 3 implements real-time CRDT synchronization over authenticated WebSockets using Yjs, while keeping Day 4 offline refresh persistence (`y-indexeddb`) and MongoDB binary CRDT persistence cleanly decoupled behind explicit hooks.
 
 ## 1. Separation of Concerns
 
 | Concern | Source of Truth | Transport |
 |---|---|---|
-| Users, sessions, workspaces, membership roles, invitations, comments, snapshot metadata | MongoDB via Express REST API | HTTPS REST (`/api/*`) |
-| Shared canvas nodes, edges, and board metadata | Yjs CRDT (`Y.Doc`) persisted as binary updates in MongoDB (`CanvasDocument`) | WebSocket (`/collaboration/:workspaceId`) + local `y-indexeddb` |
-| Ephemeral cursors, selections, online collaborator list | Yjs Awareness API | Ephemeral WebSocket frames (never persisted) |
+| Users, sessions, workspaces, membership roles, future invitations/comments/snapshots | MongoDB via Express REST API | HTTPS REST (`/api/*`) |
+| Shared canvas nodes, edges, and board metadata | Yjs CRDT (`Y.Doc`) — in-memory active rooms on Day 3; durable MongoDB binary store + `y-indexeddb` on Day 4 | Authenticated WebSocket (`/collaboration/:roomId`) |
+| Ephemeral cursors, selections, online collaborator list | Yjs Awareness API (server-sanitized collaborator identity) | Ephemeral WebSocket frames (never persisted) |
+| Local UI state (active tool, own selection, editing node ID, zoom) | Zustand `useCanvasUiStore` | Client-only transient state |
 
 ## 2. Workspace-to-Document Identity Convention
 
-Every `Workspace` record created on Day 1 receives an immutable, unique `collaborationRoomId`:
+Every `Workspace` carries an immutable unique `collaborationRoomId`:
 
 ```text
 ws_<uuid-v4>
 ```
 
-- **IndexedDB local database key (Day 4):** `benclub:doc:<collaborationRoomId>`
-- **WebSocket room path (Day 3):** `/collaboration/<workspaceId>` (server resolves `workspaceId` → verifies `WorkspaceMember` → binds to `collaborationRoomId`)
-- Using a dedicated `collaborationRoomId` decouples room storage from workspace renames and makes future room compaction or archival clean.
+- **WebSocket room path (implemented Day 3):** `/collaboration/<collaborationRoomId>` (Vite dev proxy forwards `/collaboration` with `ws: true` so `benclub.sid` cookies stay same-origin).
+- **IndexedDB local database key (planned Day 4):** `benclub:doc:<collaborationRoomId>`.
 
-## 3. Planned Shared `Y.Doc` Structure
+## 3. Shared `Y.Doc` Structure (Implemented Day 3)
 
 ```text
 Y.Doc
   ├── nodes    (Y.Map<nodeId, Y.Map>)
+  │     ├── id, type, x, y, width, height, createdAt, updatedAt, createdBy
+  │     ├── sticky: content (Y.Text), tone
+  │     ├── text: content (Y.Text)
+  │     ├── diagram: title (Y.Text), description (Y.Text), tag
+  │     └── shape: shapeKind, label (Y.Text)
   ├── edges    (Y.Map<edgeId, Y.Map>)
+  │     └── id, source, target, sourceHandle, targetHandle, type, label (Y.Text), dashed
   └── metadata (Y.Map)
+        └── roomId, updatedAt, importedDraftKey
 ```
 
-### Node Entry (`nodes.get(nodeId)`)
-- `id`: string (unique node identifier)
-- `type`: `'sticky' | 'text' | 'diagram' | 'shape'`
-- `position`: `{ x: number, y: number }`
-- `dimensions`: `{ width: number, height: number }`
-- `content`: string (or `Y.Text` if collaborative inline text editing is expanded)
-- `style`: `{ tone?: string, border?: string }`
-- `createdBy`: userId string
-- `updatedAt`: ISO timestamp string
+Independent scalar coordinates (`x`, `y`, `width`, `height`, `tone`) plus `Y.Text` fields edited via minimal character-level prefix/suffix diffing (`applyMinimalTextDiff`) allow concurrent property and text edits to converge without overwriting teammates.
 
-### Edge Entry (`edges.get(edgeId)`)
-- `id`: string
-- `source`: nodeId string
-- `target`: nodeId string
-- `label`: string
-- `type`: `'smoothstep' | 'straight' | 'bezier'`
+## 4. `YjsCanvasAdapter`, Transaction Origins & `Y.UndoManager`
 
-Using keyed `Y.Map` collections for `nodes` and `edges` ensures concurrent node additions, moves, edits, and deletions merge deterministically without replacing the entire document array.
+- `YjsCanvasAdapter` (`apps/web/src/features/collaboration/adapters/YjsCanvasAdapter.ts`) implements the Day 2 `CanvasStateAdapter` contract directly so React Flow nodes, toolbars, and shortcuts required zero rewrites.
+- **Transaction origins:** All local user mutations run inside `doc.transact(..., LOCAL_CANVAS_ORIGIN)`. Incoming remote updates carry the `WebsocketProvider` origin. Day 2 draft migrations use `MIGRATION_CANVAS_ORIGIN`.
+- **Undo/Redo:** `Y.UndoManager([nodesMap, edgesMap], { trackedOrigins: new Set([LOCAL_CANVAS_ORIGIN]), captureTimeout: 400 })` tracks only the local user's edits and never undoes another collaborator's changes. Continuous drag/resize gestures call `checkpoint()` (`stopCapturing()`) at drag start and drag stop.
 
-## 4. Planned Sync & Persistence Flow (Days 3–4)
+## 5. Authenticated WebSocket Server & Anti-Spoofing Awareness
 
-1. Authenticated client opens `/workspaces/:id` and fetches workspace metadata + `collaborationRoomId` over REST.
-2. Frontend creates a `Y.Doc` and attaches `IndexeddbPersistence(roomKey, doc)` so previously loaded workspaces render immediately even while offline.
-3. Frontend connects `WebsocketProvider` to `/collaboration/:workspaceId` carrying the existing HTTP-only `benclub.sid` session cookie.
-4. During the WebSocket HTTP `upgrade` handshake, the backend:
-   - Parses and validates the Express session from MongoDB (`sessions` collection).
-   - Verifies that `session.userId` has a `WorkspaceMember` record (`owner` or `editor`) for `:workspaceId`.
-   - Rejects unauthorized upgrades with `401` or `403` before passing the socket to `y-websocket`.
-5. Server loads persisted Yjs state from MongoDB `CanvasDocument` into the active in-memory `Y.Doc` on first client join, exchanges missing state vectors, and persists incremental updates (with debounced compaction/snapshotting) back to MongoDB so server restarts never lose state.
-6. Yjs Awareness broadcasts `{ user: { id, name }, cursor: { x, y } | null, selectedNodeIds: string[] }` ephemerally to connected peers.
+Integrated into the existing Express HTTP server (`apps/api/src/modules/collaboration/`):
 
-## 5. Day 2 → Day 3 Integration Contract (`CanvasStateAdapter`)
+1. `collaboration.server.ts` intercepts HTTP `upgrade` requests on `/collaboration/:roomId` using `ws` (`noServer: true`, 2 MiB max payload, per-user and per-room connection limits).
+2. `collaboration.auth.ts` validates `Origin` against `WEB_ORIGIN`, validates the room ID format, executes the shared Express `sessionMiddleware` to validate `benclub.sid`, loads the `User`, resolves `Workspace` by `collaborationRoomId`, and verifies `WorkspaceMember` role (`owner` or `editor`). Unauthorized requests are rejected cleanly (`400`/`401`/`403`) before socket upgrade.
+3. `awareness-sanitizer.ts` decodes every incoming `y-protocols/awareness` update, prevents `clientID` hijacking across sockets, sanitizes `cursor` and `selectedNodeIds`, and **forcibly overwrites `user` with the socket's MongoDB-authenticated `{ id, name, role, color }`** so clients cannot impersonate other collaborators.
+4. `collaboration.room.ts` manages `y-protocols/sync` and `y-protocols/awareness` with 30s ping/pong heartbeats and immediate awareness removal on socket close.
 
-Day 2 decouples React Flow from document storage through `apps/web/src/features/canvas/adapters/CanvasStateAdapter.ts`.
+## 6. Temporary Day 3 Persistence Boundary & Day 4 Integration Hook
 
-- **Shared document state (`CanvasNode`, `CanvasEdge`, `CanvasSnapshot`):** Strictly JSON-serializable objects stored in keyed `Map` collections inside `LocalCanvasAdapter` (mirroring `Y.Map<nodeId, Y.Map>` and `Y.Map<edgeId, Y.Map>`).
-- **Transient UI state (`useCanvasUiStore`):** Selection, active tool (`select` | `pan`), active inline editor ID, and viewport zoom live strictly outside the document adapter so local UI interactions never pollute shared CRDT state.
-- **Temporary Day 2 draft storage:** `LocalCanvasAdapter` optionally caches a serialized draft in `localStorage` under `benclub:day2-draft:<collaborationRoomId>`. No REST canvas save endpoint was added, preventing any future conflict with Yjs.
-- **Exact Day 3 swap point:**
-  1. Implement `YjsCanvasAdapter implements CanvasStateAdapter` wrapping a `Y.Doc` (`doc.getMap('nodes')`, `doc.getMap('edges')`) + `WebsocketProvider('/collaboration/' + workspaceId)` + `Y.UndoManager`.
-  2. Pass the `YjsCanvasAdapter` instance via `<Canvas roomId={workspace.collaborationRoomId} adapter={yjsAdapter} />` in `WorkspacePage.tsx` (or swap the default adapter factory inside `useCanvas.ts`).
-  3. React Flow custom nodes, toolbar, shortcuts, serialization, and selection UI require zero rewrites.
-  4. On Day 4, attach `IndexeddbPersistence('benclub:doc:' + collaborationRoomId, doc)` inside the same adapter and remove the temporary Day 2 `localStorage` draft helper.
+- **Day 3 boundary:** Active rooms live in server memory (with a 5-minute empty-room grace period). Reconnection while the browser tab stays open converges all in-memory edits, but browser refresh offline persistence (`y-indexeddb`) and server-restart durability (MongoDB binary updates) are **not yet implemented** and ship on Day 4.
+- **Day 2 local draft migration:** Once `WebsocketProvider` reaches `synced === true`, `YjsCollaborationProvider` checks for a legacy `benclub:day2-draft:<roomId>` snapshot. If the shared room is empty, it shows an explicit `DraftMigrationBanner` (`Import to board` / dismiss) backed by `importSnapshotIfEmpty()`, which is idempotent and never overwrites existing collaborative content.
+- **Day 4 persistence hook:** `CollaborationRoom` and `attachCollaborationServer` already accept a `RoomPersistenceHook` (`loadDocument`, `onDocumentUpdate`, `unloadDocument`) for Day 4 MongoDB binary update storage + compaction, and `YjsCanvasAdapter` exposes `encodeStateAsUpdate()`.

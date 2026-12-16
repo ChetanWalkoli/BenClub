@@ -31,3 +31,9 @@
 - **Validation:** All request bodies and query parameters are validated with Zod before reaching controllers.
 - **Error Handling:** Centralized error handler maps `AppError`, malformed JSON, invalid ObjectIds, and duplicate keys to clean JSON responses without leaking stack traces or internal schema details.
 - **Environment Fail-Fast:** `apps/api/src/config/env.ts` validates required secrets at startup and refuses to boot in `production` if `MONGODB_URI`, `SESSION_SECRET` (>= 32 chars), or `WEB_ORIGIN` are missing.
+
+## 5. WebSocket Collaboration Security (Day 3)
+
+- **Upgrade Authentication & Authorization:** Every `/collaboration/:roomId` HTTP upgrade runs the shared Express `sessionMiddleware` (`benclub.sid` HttpOnly cookie — never query-string tokens), verifies the `Origin` header against `WEB_ORIGIN`, resolves `Workspace` by `collaborationRoomId`, and requires an authoritative `WorkspaceMember` record (`owner` or `editor`). Invalid origins, missing/expired sessions, malformed room IDs, or non-members are rejected prior to socket upgrade (`400`/`401`/`403`) without disclosing private room existence.
+- **Awareness Identity Integrity:** `apps/api/src/modules/collaboration/awareness-sanitizer.ts` validates every incoming `y-protocols/awareness` binary frame, blocks cross-socket `clientID` spoofing, sanitizes cursor coordinates and selection arrays, and forcibly overwrites the `user` object with the socket's MongoDB-authenticated collaborator identity.
+- **Resource & Abuse Controls:** WebSocket frames are capped at `2 MiB` (`maxPayload`), concurrent connections are bounded per user (`20`) and per room (`50`), 30-second ping/pong heartbeats terminate stale sockets, and connection failure logs omit cookies and secrets.

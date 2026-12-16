@@ -3,6 +3,7 @@ import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useCanvasUiStore } from '../../state/canvasStore';
 import type { StickyNodeData, StickyTone } from '../../types/canvas.types';
 import { useCanvasActions } from '../Canvas/CanvasContext';
+import { RemoteSelectionIndicator } from '../../../collaboration/components/RemoteSelectionIndicator';
 import { NodeHandles } from '../CanvasNode/NodeHandles';
 import styles from '../../styles/CanvasNodes.module.scss';
 
@@ -58,6 +59,7 @@ export const StickyNoteNode = memo(function StickyNoteNode({ id, data, selected 
         onResizeStart={() => checkpoint()}
       />
       <NodeHandles />
+      <RemoteSelectionIndicator nodeId={id} />
 
       <div className={`${styles.sticky} ${toneClass}`}>
         <div className={styles.stickyHeader}>

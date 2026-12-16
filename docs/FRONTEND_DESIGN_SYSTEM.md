@@ -71,6 +71,10 @@ Both themes are first-class and controlled via `data-theme="light" | "dark"` on 
 - **Archival sticky note palette:** Four restrained tones calibrated across light and dark themes (`butter`, `sage`, `clay`, `stone`) defined in `apps/web/src/styles/_themes.scss`.
 - **Node styling:** Quiet neutral surface cards with 1px hairlines (`--color-border-strong`), shifting to `--color-accent` with a subtle 3px `--color-accent-subtle` ring when selected. Connection handles appear on hover/selection (and remain subtly visible on diagram nodes).
 - **Canvas chrome:** Docked left creation/tool rail (`CanvasToolbar`), top-center contextual selection bar (`SelectionToolbar`), and bottom-right viewport readout (`CanvasControls`), adapting to horizontal bottom bar and icon-only selection actions below `640px`.
+- **Live presence & awareness (Day 3):**
+  - `ConnectionStatus`: Compact hairline header pill with static 6px semantic dot (`Synced` teal, `Connecting`/`Syncing`/`Reconnecting` muted amber, `Offline`/`Sync error` muted red) and `IBM Plex Mono` label — no pulsing animations.
+  - `CollaboratorAvatars`: Online collaborator initials with assigned archival palette hairline rings (`-4px` overlap so initials stay legible) plus `N online` mono readout.
+  - `RemoteCursors` & `RemoteSelectionIndicator`: Benclub's signature detail — viewport-projected arrow pointers with compact mono collaborator labels and thin dashed selection frames using server-verified collaborator colors.
 
 ## 6. Mandatory Unslop Workflow
 

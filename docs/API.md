@@ -78,3 +78,14 @@ Returns detailed workspace metadata, `collaborationRoomId`, caller's `role`, and
 Updates workspace `name` and/or `description`.
 - **Body:** `{ name?, description? }` (at least one required)
 - **Responses:** `200 OK`, `400 Validation failed`, `403 Forbidden` (non-members and editors), `404 Not Found`
+
+---
+
+## Real-Time Collaboration (Day 3)
+
+### `WebSocket /collaboration/:roomId` *(Authenticated Owner or Editor)*
+Binary Yjs synchronization (`y-protocols/sync`) and server-verified presence (`y-protocols/awareness`) endpoint attached to the main HTTP server.
+- **Room parameter:** Workspace's immutable `collaborationRoomId` (`ws_<uuid>`).
+- **Authentication:** Reuses the HTTP-only `benclub.sid` session cookie and validates `Origin` against `WEB_ORIGIN`.
+- **Authorization:** Requires active `WorkspaceMember` (`owner` or `editor`) for the workspace owning `:roomId`.
+- **Rejection responses (prior to upgrade):** `400 Bad Request` (invalid room path), `401 Unauthorized` (missing/expired session), `403 Forbidden` (invalid origin, unknown room, or non-member), `429 Too Many Requests` (connection limit exceeded).

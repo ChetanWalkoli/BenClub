@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, type PointerEvent } from 'react';
 import {
   ConnectionMode,
   ReactFlow,
@@ -11,6 +11,8 @@ import {
 import '@xyflow/react/dist/style.css';
 import { StickyNote, Workflow } from 'lucide-react';
 import { Button } from '../../../../components/ui';
+import { RemoteCursors } from '../../../collaboration/components/RemoteCursors';
+import { useAwareness } from '../../../collaboration/hooks/useAwareness';
 import type { CanvasStateAdapter } from '../../adapters/CanvasStateAdapter';
 import { useCanvas } from '../../hooks/useCanvas';
 import { useCanvasKeyboardShortcuts } from '../../hooks/useCanvasKeyboardShortcuts';
@@ -50,6 +52,7 @@ function CanvasInner({ roomId, currentUserId, adapter, shortcutsDisabled = false
   const setActiveTool = useCanvasUiStore((s) => s.setActiveTool);
   const zoom = useCanvasUiStore((s) => s.zoom);
   const setZoom = useCanvasUiStore((s) => s.setZoom);
+  const { updateLocalCursor } = useAwareness();
 
   const {
     snapshot,
@@ -134,6 +137,21 @@ function CanvasInner({ roomId, currentUserId, adapter, shortcutsDisabled = false
     [setZoom]
   );
 
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const flowPos = reactFlow.screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      });
+      updateLocalCursor({ x: flowPos.x, y: flowPos.y });
+    },
+    [reactFlow, updateLocalCursor]
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    updateLocalCursor(null);
+  }, [updateLocalCursor]);
+
   const shortcutHandlers = useMemo(
     () => ({
       onDelete: deleteSelected,
@@ -173,7 +191,13 @@ function CanvasInner({ roomId, currentUserId, adapter, shortcutsDisabled = false
 
   return (
     <CanvasActionsProvider value={actionsContextValue}>
-      <div ref={hostRef} className={styles.canvasHost} data-testid="benclub-canvas">
+      <div
+        ref={hostRef}
+        className={styles.canvasHost}
+        data-testid="benclub-canvas"
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+      >
         <CanvasToolbar
           activeTool={activeTool}
           canUndo={canUndo}
@@ -202,6 +226,7 @@ function CanvasInner({ roomId, currentUserId, adapter, shortcutsDisabled = false
           onConnect={onConnect}
           isValidConnection={validateConnection}
           onNodeDragStart={() => checkpoint()}
+          onNodeDragStop={() => checkpoint()}
           onPaneClick={() => clearSelection()}
           onMove={handleMove}
           connectionMode={ConnectionMode.Loose}
@@ -218,6 +243,7 @@ function CanvasInner({ roomId, currentUserId, adapter, shortcutsDisabled = false
           proOptions={{ hideAttribution: true }}
         >
           <CanvasBackground />
+          <RemoteCursors />
         </ReactFlow>
 
         {snapshot.nodes.length === 0 && (

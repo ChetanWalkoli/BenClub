@@ -3,6 +3,7 @@ import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useCanvasUiStore } from '../../state/canvasStore';
 import type { TextNodeData } from '../../types/canvas.types';
 import { useCanvasActions } from '../Canvas/CanvasContext';
+import { RemoteSelectionIndicator } from '../../../collaboration/components/RemoteSelectionIndicator';
 import { NodeHandles } from '../CanvasNode/NodeHandles';
 import styles from '../../styles/CanvasNodes.module.scss';
 
@@ -49,6 +50,7 @@ export const TextNode = memo(function TextNode({ id, data, selected }: NodeProps
         onResizeStart={() => checkpoint()}
       />
       <NodeHandles />
+      <RemoteSelectionIndicator nodeId={id} />
 
       <div className={styles.textNode}>
         {isEditing ? (
