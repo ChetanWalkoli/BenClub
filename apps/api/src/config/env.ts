@@ -1,0 +1,66 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load root .env first, then allow apps/api/.env to override if present
+dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    MONGODB_URI: z.string().trim().min(1).default('mongodb://127.0.0.1:27017/benclub'),
+    SESSION_SECRET: z
+      .string()
+      .min(16, 'SESSION_SECRET must be at least 16 characters')
+      .default('benclub-local-dev-session-secret-change-in-prod'),
+    WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((val) => (val === undefined ? undefined : val === 'true')),
+  })
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'production') {
+      if (!process.env.MONGODB_URI) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MONGODB_URI'],
+          message: 'MONGODB_URI is required in production',
+        });
+      }
+      if (!process.env.SESSION_SECRET || data.SESSION_SECRET.length < 32) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['SESSION_SECRET'],
+          message: 'SESSION_SECRET must be explicitly set and at least 32 characters in production',
+        });
+      }
+      if (!process.env.WEB_ORIGIN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['WEB_ORIGIN'],
+          message: 'WEB_ORIGIN is required in production',
+        });
+      }
+    }
+  });
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const details = parsed.error.issues
+    .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+    .join('; ');
+  throw new Error(`Invalid environment configuration: ${details}`);
+}
+
+export const env = {
+  ...parsed.data,
+  COOKIE_SECURE: parsed.data.COOKIE_SECURE ?? parsed.data.NODE_ENV === 'production',
+};

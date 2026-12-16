@@ -1,0 +1,58 @@
+# Benclub Architecture
+
+## 1. Repository Layout
+
+Benclub is organized as a TypeScript npm-workspaces monorepo with clear boundaries between the web client, API server, and documentation.
+
+```text
+BenClub/
+  .agents/skills/unslop/    # Project-local Unslop design skill (CC BY 4.0)
+  apps/
+    api/                    # Express + TypeScript + Mongoose API server
+      src/
+        config/             # Zod env validation and MongoDB connection
+        middleware/         # Auth, RBAC authorization, CSRF, Zod validation, rate-limit, error handler
+        models/             # User, Workspace, WorkspaceMember Mongoose models
+        modules/
+          auth/             # Controller, service, routes, validation
+          workspaces/       # Controller, service, routes, validation
+        types/              # Express request/session type augmentations
+        utils/              # AppError hierarchy, response helpers, safe logger
+        app.ts              # Express app factory
+        server.ts           # HTTP bootstrap and graceful shutdown
+      tests/                # Vitest + Supertest integration tests against MongoDB
+    web/                    # React + TypeScript + Vite + SCSS Modules SPA
+      src/
+        app/                # App shell and React Router v7 routes
+        components/ui/      # Reusable accessible UI primitives
+        features/
+          auth/             # Login, Register pages, validation, service
+          dashboard/        # Authenticated Dashboard page
+          workspaces/       # Workspace shell, list item, create/edit dialogs, service
+        layouts/            # AuthLayout and DashboardLayout
+        lib/                # Fetch API client with automatic CSRF handling & formatters
+        stores/             # Zustand auth and theme stores
+        styles/             # SCSS tokens, light/dark themes, mixins, reset, globals
+        types/              # Shared API contract types
+  docs/                     # Architecture, design system, security, API, and milestone docs
+  AGENTS.md                 # Permanent agent instructions (including mandatory Unslop workflow)
+```
+
+## 2. Frontend Architecture (`apps/web`)
+
+- **Framework:** React 19, TypeScript, Vite 6, React Router 7.
+- **Styling:** SCSS Modules (`sass-embedded`) with semantic CSS custom properties for light and dark themes. No Tailwind CSS or overlapping CSS frameworks.
+- **State:** Zustand stores for session identity (`useAuthStore`) and theme preference (`useThemeStore`); feature-local state for workspace data and dialogs.
+- **Validation:** Zod schemas mirror backend validation rules for immediate client-side feedback.
+- **Dev Proxy:** Vite proxies `/api/*` to `http://localhost:4000`, keeping authentication and CSRF cookies strictly same-origin during local development.
+
+## 3. Backend Architecture (`apps/api`)
+
+- **Framework:** Node.js, Express 4, TypeScript (`NodeNext` ESM).
+- **Layering:** Routes → Middleware (`rateLimit`, `csrfProtection`, `authenticate`, `requireWorkspaceRole`, `validate`) → Controllers → Services → Mongoose Models.
+- **Database:** MongoDB via Mongoose 8 with strict indexes:
+  - `users`: unique index on normalized `email`
+  - `workspaces`: indexes on `ownerId`, `updatedAt`, and unique `collaborationRoomId`
+  - `workspacemembers`: unique compound index on `{ workspaceId: 1, userId: 1 }` and index on `{ userId: 1, joinedAt: -1 }`
+- **Consistency:** Workspace + owner membership creation attempts a MongoDB transaction when running on a replica set and safely falls back to sequential creation with compensating workspace rollback on standalone local MongoDB instances.
+- **Sessions:** `express-session` backed by `connect-mongo` (`sessions` collection in MongoDB) using an HTTP-only `benclub.sid` cookie.

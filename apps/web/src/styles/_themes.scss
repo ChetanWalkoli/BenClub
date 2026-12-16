@@ -1,0 +1,110 @@
+// Semantic Light & Dark Theme Tokens
+// Neutral archival-paper light ramp and quiet graphite dark ramp.
+// Single accent: Archival Drafting Teal.
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  // Surfaces
+  --color-bg-deep: #f3f2ee;
+  --color-background: #f9f8f5;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f1f0ec;
+  --color-surface-hover: #eae8e2;
+
+  // Text (3 roles only)
+  --color-text-primary: #181817;
+  --color-text-secondary: #54534f;
+  --color-text-muted: #6e6d68;
+
+  // Borders (quiet hairlines)
+  --color-border: rgba(24, 24, 23, 0.09);
+  --color-border-strong: rgba(24, 24, 23, 0.16);
+
+  // Accent (Archival Drafting Teal — >= 6:1 contrast on light surfaces)
+  --color-accent: #0f6b61;
+  --color-accent-hover: #0c584f;
+  --color-accent-subtle: rgba(15, 107, 97, 0.09);
+  --color-accent-text: #ffffff;
+
+  // Primary Action (deliberate ink fill)
+  --color-primary-bg: #181817;
+  --color-primary-bg-hover: #2c2c2a;
+  --color-primary-text: #faf9f6;
+
+  // Semantic Status (toned to sit inside the neutral ramp)
+  --color-success: #16803c;
+  --color-success-subtle: rgba(22, 128, 60, 0.1);
+  --color-warning: #9a5b13;
+  --color-warning-subtle: rgba(154, 91, 19, 0.1);
+  --color-danger: #c52828;
+  --color-danger-subtle: rgba(197, 40, 40, 0.09);
+
+  // Canvas Drafting Moments (used strictly on canvas surfaces / preview board)
+  --color-canvas-bg: #f6f5f0;
+  --color-canvas-dot: rgba(24, 24, 23, 0.14);
+  --color-sticky-butter: #fbf3d5;
+  --color-sticky-butter-border: rgba(140, 114, 42, 0.22);
+  --color-sticky-sage: #e4f0e8;
+  --color-sticky-sage-border: rgba(34, 99, 64, 0.2);
+
+  // Shadows (small, neutral on light)
+  --shadow-sm: 0 1px 2px rgba(24, 24, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(24, 24, 23, 0.07);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --backdrop: rgba(24, 24, 23, 0.36);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  // Surfaces (Unslop graphite ramp)
+  --color-bg-deep: #0f0f10;
+  --color-background: #141415;
+  --color-surface: #19191b;
+  --color-surface-raised: #232325;
+  --color-surface-hover: #2b2b2e;
+
+  // Text (3 roles only)
+  --color-text-primary: #ededeb;
+  --color-text-secondary: #a1a1a6;
+  --color-text-muted: #85858b;
+
+  // Borders (quiet hairlines)
+  --color-border: rgba(237, 237, 235, 0.08);
+  --color-border-strong: rgba(237, 237, 235, 0.16);
+
+  // Accent (Archival Drafting Teal — >= 7.5:1 contrast on dark surfaces)
+  --color-accent: #4bb3a6;
+  --color-accent-hover: #5ec4b7;
+  --color-accent-subtle: rgba(75, 179, 166, 0.12);
+  --color-accent-text: #0f1615;
+
+  // Primary Action (off-white ink on dark — Unslop guidance)
+  --color-primary-bg: #ededeb;
+  --color-primary-bg-hover: #dcdcd8;
+  --color-primary-text: #141415;
+
+  // Semantic Status
+  --color-success: #4cc38a;
+  --color-success-subtle: rgba(76, 195, 138, 0.12);
+  --color-warning: #e5a93b;
+  --color-warning-subtle: rgba(229, 169, 59, 0.12);
+  --color-danger: #e5484d;
+  --color-danger-subtle: rgba(229, 72, 77, 0.13);
+
+  // Canvas Drafting Moments
+  --color-canvas-bg: #121213;
+  --color-canvas-dot: rgba(237, 237, 235, 0.12);
+  --color-sticky-butter: #2a261a;
+  --color-sticky-butter-border: rgba(229, 185, 76, 0.24);
+  --color-sticky-sage: #1a2721;
+  --color-sticky-sage-border: rgba(76, 195, 138, 0.22);
+
+  // Depth on dark comes from surface steps + hairlines, not shadows
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --backdrop: rgba(0, 0, 0, 0.62);
+}

@@ -1,0 +1,262 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(420px, 500px) 1fr;
+  min-height: 100vh;
+  background-color: var(--color-background);
+
+  @include below($bp-lg) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.formPane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: $space-6 $space-8;
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+
+  @include below($bp-lg) {
+    border-right: none;
+    padding: $space-5 $space-5;
+  }
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+}
+
+.formContainer {
+  width: 100%;
+  max-width: 368px;
+  margin: $space-8 auto;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  margin-bottom: $space-6;
+}
+
+.title {
+  font-size: 28px;
+  line-height: 1.16;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+.footer {
+  margin-top: $space-6;
+  padding-top: $space-5;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.bottomMeta {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background-color: var(--color-text-muted);
+}
+
+.mono {
+  font-family: $font-mono;
+  font-size: 11px;
+}
+
+// Right architectural canvas study
+.visualPane {
+  @include dot-grid-canvas;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-10;
+
+  @include below($bp-lg) {
+    display: none;
+  }
+}
+
+.canvasFrame {
+  width: 100%;
+  max-width: 620px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-xl;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.canvasBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 $space-5;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-background);
+}
+
+.canvasPath {
+  font-family: $font-mono;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.syncStatus {
+  @include tabular-nums;
+
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.syncDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+}
+
+.canvasStage {
+  @include dot-grid-canvas;
+
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-8 $space-6;
+}
+
+.sticky {
+  padding: $space-4;
+  border-radius: $radius-lg;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-sm);
+  max-width: 320px;
+}
+
+.stickyButter {
+  background-color: var(--color-sticky-butter);
+  border-color: var(--color-sticky-butter-border);
+  align-self: flex-start;
+}
+
+.stickySage {
+  background-color: var(--color-sticky-sage);
+  border-color: var(--color-sticky-sage-border);
+  align-self: flex-end;
+}
+
+.stickyTag {
+  display: block;
+  margin-bottom: $space-2;
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.stickyBody {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-primary);
+}
+
+.diagramRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  margin-top: $space-2;
+}
+
+.diagramNode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 172px;
+  padding: $space-3 $space-4;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-md;
+  box-shadow: var(--shadow-sm);
+}
+
+.diagramNodeSelected {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+
+.nodeKind {
+  font-family: $font-mono;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.nodeTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.connector {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.cursorMarker {
+  position: absolute;
+  right: -12px;
+  bottom: -22px;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.cursorTag {
+  margin-top: 6px;
+  padding: 2px 7px;
+  border-radius: $radius-xs;
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+  font-family: $font-mono;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.canvasFooter {
+  padding: $space-3 $space-5;
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}

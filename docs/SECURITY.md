@@ -1,0 +1,33 @@
+# Benclub Security Architecture
+
+## 1. Authentication & Session Strategy
+
+- **Password Storage:** Passwords are hashed using `bcryptjs` with cost factor `12`. Plaintext passwords are never logged or stored. `User.passwordHash` is marked `select: false` in Mongoose and stripped by `toSafeUser()` before any API serialization.
+- **Email Normalization:** Emails are trimmed and lowercased prior to uniqueness checks and persistence.
+- **Account Enumeration Resistance:** `POST /api/auth/login` compares against a dummy bcrypt hash when an account does not exist and returns the identical generic message (`Invalid email or password`) for both unknown emails and wrong passwords.
+- **Session Storage:** `express-session` with `connect-mongo` persists sessions server-side in MongoDB (`sessions` collection, 7-day rolling TTL).
+- **Cookie Flags:** `benclub.sid` is issued with `HttpOnly: true`, `SameSite: Lax`, `Path: /`, and `Secure: true` in production (configurable via `COOKIE_SECURE`). No tokens are stored in `localStorage` or `sessionStorage`.
+- **Session Fixation Protection:** `req.session.regenerate()` is executed on both registration and login before assigning `req.session.userId`. `POST /api/auth/logout` destroys the server session and clears `benclub.sid`.
+
+## 2. CSRF Protection
+
+- All state-changing requests (`POST`, `PATCH`, `PUT`, `DELETE`) pass through `csrfProtection` middleware (`apps/api/src/middleware/csrf.ts`).
+- **Mechanism:** Double-submit cookie (`benclub.csrf`, 32-byte cryptographically random hex token) verified against the `X-CSRF-Token` request header using `crypto.timingSafeEqual`, combined with `Origin` / `Referer` validation against `WEB_ORIGIN`.
+- CSRF tokens are rotated on register, login, and logout.
+
+## 3. Server-Side Authorization
+
+- Every `/api/workspaces/*` route requires `authenticate` (valid active MongoDB session resolving to an existing user).
+- Every `/api/workspaces/:id` route passes through `requireWorkspaceRole(allowedRoles)` which validates ObjectId format, checks workspace existence, verifies a `WorkspaceMember` record exists for `(workspaceId, currentUser.id)`, and enforces role permissions:
+  - `GET /api/workspaces/:id`: `['owner', 'editor']`
+  - `PATCH /api/workspaces/:id`: `['owner']` only (editors receive `403 Forbidden`)
+- Workspace listing (`GET /api/workspaces`) strictly scopes results to IDs present in `WorkspaceMember` for the authenticated user.
+
+## 4. Transport, Headers, Validation & Rate Limiting
+
+- **Headers:** `helmet()` sets protective HTTP headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, etc.).
+- **CORS:** Explicit single-origin policy (`origin: env.WEB_ORIGIN`, `credentials: true`).
+- **Rate Limiting:** `express-rate-limit` restricts `/api/auth/register` and `/api/auth/login` to 25 requests per 15-minute window per IP.
+- **Validation:** All request bodies and query parameters are validated with Zod before reaching controllers.
+- **Error Handling:** Centralized error handler maps `AppError`, malformed JSON, invalid ObjectIds, and duplicate keys to clean JSON responses without leaking stack traces or internal schema details.
+- **Environment Fail-Fast:** `apps/api/src/config/env.ts` validates required secrets at startup and refuses to boot in `production` if `MONGODB_URI`, `SESSION_SECRET` (>= 32 chars), or `WEB_ORIGIN` are missing.

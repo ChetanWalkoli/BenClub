@@ -1,0 +1,41 @@
+// Benclub Design System Tokens
+// Derived from the Unslop methodology (4px grid, restrained neutral ramp, one accent, Geist + IBM Plex Mono)
+
+$font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+$font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+// 4px Spacing Scale
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+$space-10: 40px;
+$space-12: 48px;
+$space-16: 64px;
+
+// Nested Radii
+$radius-xs: 4px;
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+
+// App Proportions
+$sidebar-width: 256px;
+$topbar-height: 56px;
+$content-max-width: 1360px;
+
+// Motion (single easing curve)
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+$duration-fast: 150ms;
+$duration-medium: 200ms;
+$duration-enter: 320ms;
+
+// Breakpoints
+$bp-sm: 640px;
+$bp-md: 768px;
+$bp-lg: 1024px;
+$bp-xl: 1280px;

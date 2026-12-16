@@ -1,0 +1,26 @@
+{
+  "name": "benclub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Benclub — AI Collaborative Creation Platform (Day 1 Foundation)",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev --workspace=@benclub/api\" \"npm run dev --workspace=@benclub/web\"",
+    "dev:api": "npm run dev --workspace=@benclub/api",
+    "dev:web": "npm run dev --workspace=@benclub/web",
+    "build": "npm run build --workspace=@benclub/api && npm run build --workspace=@benclub/web",
+    "build:api": "npm run build --workspace=@benclub/api",
+    "build:web": "npm run build --workspace=@benclub/web",
+    "typecheck": "npm run typecheck --workspace=@benclub/api && npm run typecheck --workspace=@benclub/web",
+    "lint": "npm run lint --workspace=@benclub/api && npm run lint --workspace=@benclub/web",
+    "test": "npm run test --workspace=@benclub/api && npm run test --workspace=@benclub/web",
+    "test:api": "npm run test --workspace=@benclub/api",
+    "test:web": "npm run test --workspace=@benclub/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

@@ -1,0 +1,23 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.inlineLink {
+  @include focus-ring;
+  @include transition-surface;
+
+  color: var(--color-accent);
+  font-weight: 500;
+  border-radius: $radius-xs;
+
+  &:hover {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

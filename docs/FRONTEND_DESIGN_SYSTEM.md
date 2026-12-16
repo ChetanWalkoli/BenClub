@@ -1,0 +1,70 @@
+# Benclub Frontend Design System
+
+This design system was established using the official **Unslop** methodology by Damir Sokolovsky ([github.com/heydamir/unslop](https://github.com/heydamir/unslop), CC BY 4.0).
+
+## 1. Visual Direction
+
+- **Product:** Benclub is an offline-capable visual canvas workspace where teams brainstorm, diagram, and turn shared ideas into structured plans together.
+- **Character:** Focused, tactile, exact, quietly inventive.
+- **World:** Drafting table, archival paper and ink, graph paper dot-grids, physical sticky notes, and clean architecture diagrams.
+- **Moments:**
+  1. On authentication pages, a live coded Benclub canvas study sits beside the form — displaying warm archival sticky notes, connected architecture nodes, a collaborator cursor tag, and a quiet sync status indicator.
+  2. Inside the application, neutral chrome recedes so the workspace list, dot-grid drafting canvas, and collaborative artifacts carry the visual weight.
+- **Signature detail:** A restrained collaborator presence & sync marker (solid archival teal status dot, crisp cursor tag, monospace room IDs, and hairline role indicators) used consistently without decorating unrelated components.
+
+## 2. Color System (Light & Dark Themes)
+
+Both themes are first-class and controlled via `data-theme="light" | "dark"` on `<html>`. An inline script in `apps/web/index.html` detects persisted `benclub-theme` or `prefers-color-scheme` prior to first paint to prevent theme flash.
+
+### Light Theme (Archival Paper Neutral)
+
+| Token | Value | Purpose |
+|---|---|---|
+| `--color-bg-deep` | `#f3f2ee` | Sidebar and table headers |
+| `--color-background` | `#f9f8f5` | Page canvas |
+| `--color-surface` | `#ffffff` | Cards, panels, inputs, dialogs |
+| `--color-surface-raised` | `#f1f0ec` | Active rows, hover states, chips |
+| `--color-text-primary` | `#181817` | Headings, primary body |
+| `--color-text-secondary` | `#54534f` | Descriptions, secondary labels |
+| `--color-text-muted` | `#6e6d68` | Timestamps, icons, metadata |
+| `--color-border` | `rgba(24, 24, 23, 0.09)` | Quiet hairline borders |
+| `--color-accent` | `#0f6b61` | Archival drafting teal (focus, links, owner accent, active indicators) |
+| `--color-primary-bg` | `#181817` | Primary button fill (`#faf9f6` text) |
+
+### Dark Theme (Quiet Graphite)
+
+| Token | Value | Purpose |
+|---|---|---|
+| `--color-bg-deep` | `#0f0f10` | Sidebar and table headers |
+| `--color-background` | `#141415` | Page canvas |
+| `--color-surface` | `#19191b` | Cards, panels, inputs, dialogs |
+| `--color-surface-raised` | `#232325` | Active rows, hover states |
+| `--color-text-primary` | `#ededeb` | Headings, primary body |
+| `--color-text-secondary` | `#a1a1a6` | Descriptions, secondary labels |
+| `--color-text-muted` | `#85858b` | Metadata and icons |
+| `--color-border` | `rgba(237, 237, 235, 0.08)` | Quiet hairline borders |
+| `--color-accent` | `#4bb3a6` | Archival drafting teal (high contrast on dark) |
+| `--color-primary-bg` | `#ededeb` | Off-white primary button (`#141415` text) |
+
+### Forbidden Patterns
+
+- No purple/blue/multicolor surface gradients or gradient text.
+- No glowing shadows, neon borders, glassmorphism, or decorative blobs.
+- No emoji icons in UI labels or navigation.
+
+## 3. Typography
+
+- **Interface font:** `Geist` (`@fontsource/geist`, bundled locally for offline-first rendering) in weights `400`, `500`, and `600` (wordmark only). No weights 700–900.
+- **Metadata / technical font:** `IBM Plex Mono` (`@fontsource/ibm-plex-mono`, weights `400`, `500`) for room IDs, counts, sync indicators, and technical milestones.
+- **Rules:** Sentence case everywhere (no uppercase wide-tracked labels), `tabular-nums` for counts and dates, zero negative letter spacing below 16px, no italic emphasis.
+
+## 4. Spacing, Radii, Icons & Motion
+
+- **Spacing:** Strict 4px grid (`4, 8, 12, 16, 20, 24, 32, 40, 48, 64`). Desktop sidebar is `256px`, top bar `56px`, content max-width `1360px`.
+- **Nested Radii:** `6px` small tags, `8px` controls/inputs/buttons, `12px` cards/list containers, `16px` modals/canvas frame.
+- **Icons:** `lucide-react` exclusively at `15–18px` with `strokeWidth={1.5}` inheriting text role colors.
+- **Motion:** Single easing curve `cubic-bezier(0.22, 1, 0.36, 1)`, durations `150ms`–`320ms`, named property transitions only (`background-color`, `border-color`, `color`, `opacity`, `transform`). Respects `prefers-reduced-motion: reduce`.
+
+## 5. Mandatory Unslop Workflow
+
+Every future frontend modification in Benclub MUST follow `AGENTS.md`: invoke the installed Unslop skill (`.agents/skills/unslop/SKILL.md`), preserve these tokens and direction, apply the 9 design passes, and inspect the rendered output in light mode, dark mode, and mobile viewports.

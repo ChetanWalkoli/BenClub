@@ -1,0 +1,137 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.optional {
+  margin-left: $space-1;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.inputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input,
+.textarea {
+  @include transition-surface;
+
+  width: 100%;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-md;
+  font-size: 14px;
+  line-height: 20px;
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-text-muted);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-subtle);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: var(--color-surface-raised);
+  }
+}
+
+.input {
+  height: 40px;
+  padding: 0 $space-3;
+}
+
+.inputCompact {
+  height: 36px;
+}
+
+.inputWithLeading {
+  padding-left: 36px;
+}
+
+.inputWithTrailing {
+  padding-right: 40px;
+}
+
+.textarea {
+  min-height: 92px;
+  padding: $space-3;
+  resize: vertical;
+}
+
+.invalid {
+  border-color: var(--color-danger);
+
+  &:focus {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 3px var(--color-danger-subtle);
+  }
+}
+
+.leadingIcon {
+  position: absolute;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.trailingButton {
+  @include focus-ring;
+  @include transition-surface;
+
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-sm;
+  color: var(--color-text-muted);
+
+  &:hover {
+    color: var(--color-text-primary);
+    background-color: var(--color-surface-raised);
+  }
+}
+
+.errorText {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-danger);
+}
+
+.formBanner {
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background-color: var(--color-danger-subtle);
+  border: 1px solid rgba(197, 40, 40, 0.2);
+  color: var(--color-danger);
+  font-size: 13px;
+  line-height: 18px;
+}

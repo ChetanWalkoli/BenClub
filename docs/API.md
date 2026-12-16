@@ -1,0 +1,80 @@
+# Benclub Day 1 API Reference
+
+All responses follow a consistent envelope:
+
+**Success:**
+```json
+{
+  "success": true,
+  "data": {},
+  "message": "Human-readable status"
+}
+```
+
+**Error:**
+```json
+{
+  "success": false,
+  "message": "Error summary",
+  "errors": {
+    "field": ["Validation message"]
+  }
+}
+```
+
+All mutating requests (`POST`, `PATCH`, `PUT`, `DELETE`) require the `benclub.csrf` cookie and a matching `X-CSRF-Token` header.
+
+---
+
+## Health
+
+### `GET /api/health`
+Returns service and MongoDB connection health.
+
+---
+
+## Authentication
+
+### `GET /api/auth/csrf`
+Issues or returns the `benclub.csrf` token cookie and `{ data: { csrfToken } }`.
+
+### `POST /api/auth/register`
+Creates a user account, regenerates the session, sets `benclub.sid` (HttpOnly), and rotates CSRF token.
+- **Body:** `{ name, email, password, confirmPassword }`
+- **Responses:** `201 Created`, `400 Validation failed`, `409 Conflict` (duplicate email)
+
+### `POST /api/auth/login`
+Authenticates credentials, regenerates the session, and rotates CSRF token.
+- **Body:** `{ email, password }`
+- **Responses:** `200 OK`, `400 Validation failed`, `401 Invalid email or password`
+
+### `POST /api/auth/logout` *(Authenticated)*
+Destroys the server session and clears `benclub.sid`.
+- **Responses:** `200 OK`, `401 Unauthorized`
+
+### `GET /api/auth/me` *(Authenticated)*
+Returns the active session user (`{ data: { user, csrfToken } }`).
+- **Responses:** `200 OK`, `401 Unauthorized`
+
+---
+
+## Workspaces *(All endpoints require authentication)*
+
+### `POST /api/workspaces`
+Creates a workspace and its `owner` membership record atomically (transaction on replica set, compensating rollback on standalone MongoDB).
+- **Body:** `{ name, description? }`
+- **Responses:** `201 Created` (`{ data: { workspace } }`), `400 Validation failed`
+
+### `GET /api/workspaces`
+Lists workspaces where the authenticated user is an `owner` or `editor`, ordered by `updatedAt` descending.
+- **Query:** `search` (optional substring match on name or description)
+- **Responses:** `200 OK` (`{ data: { workspaces } }`)
+
+### `GET /api/workspaces/:id` *(Owner or Editor)*
+Returns detailed workspace metadata, `collaborationRoomId`, caller's `role`, and authorized member roster.
+- **Responses:** `200 OK`, `400 Invalid ID`, `403 Forbidden`, `404 Not Found`
+
+### `PATCH /api/workspaces/:id` *(Owner only)*
+Updates workspace `name` and/or `description`.
+- **Body:** `{ name?, description? }` (at least one required)
+- **Responses:** `200 OK`, `400 Validation failed`, `403 Forbidden` (non-members and editors), `404 Not Found`
